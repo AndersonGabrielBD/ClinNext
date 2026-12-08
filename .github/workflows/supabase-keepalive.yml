@@ -1,0 +1,44 @@
+name: Supabase keep-alive
+
+# O Supabase (free tier) pausa o projeto após ~7 dias sem atividade no banco.
+# Este job chama GET /health/db do backend, que faz uma query mínima
+# (select id from clinicas limit 1) e mantém o projeto ativo.
+#
+# Configuração: Settings → Secrets and variables → Actions → New repository secret
+#   BACKEND_HEALTH_DB_URL = https://<seu-backend>.vercel.app/health/db
+# Sem o secret o job só emite um aviso e termina com sucesso.
+
+on:
+  schedule:
+    # A cada 3 dias, 09:17 UTC (minuto "quebrado" para fugir do pico do cron do GitHub)
+    - cron: "17 9 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL: ${{ secrets.BACKEND_HEALTH_DB_URL }}
+    steps:
+      - name: Ping /health/db
+        run: |
+          if [ -z "$URL" ]; then
+            echo "::warning::Secret BACKEND_HEALTH_DB_URL não configurado — keep-alive ignorado."
+            exit 0
+          fi
+          # Algumas tentativas: o primeiro request pode pegar cold start da Vercel.
+          for tentativa in 1 2 3; do
+            if curl -fsS --max-time 30 "$URL"; then
+              echo
+              echo "Banco respondeu (tentativa $tentativa)."
+              exit 0
+            fi
+            echo "Tentativa $tentativa falhou; aguardando 20s..."
+            sleep 20
+          done
+          echo "::error::/health/db não respondeu com sucesso após 3 tentativas."
+          exit 1
