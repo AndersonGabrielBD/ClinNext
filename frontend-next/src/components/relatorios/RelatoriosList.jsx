@@ -7,6 +7,7 @@ import { parseDateSafe } from '@/lib/dateUtils'
 import Toast from '@/components/common/Toast'
 import Modal from '@/components/common/Modal'
 import Button from '@/components/common/Button'
+import { logger } from '@/lib/logger'
 
 export default function RelatoriosList({ pacienteId }) {
   const [relatorios, setRelatorios] = useState([])
@@ -38,7 +39,7 @@ export default function RelatoriosList({ pacienteId }) {
       setRelatorios(Array.isArray(data) ? data : [])
     } catch (error) {
       if (process.env.NODE_ENV !== 'production') {
-        console.error('Erro ao carregar relatórios:', error)
+        logger.error('Erro ao carregar relatórios:', error)
       }
       setRelatorios([])
     } finally {
@@ -104,7 +105,7 @@ export default function RelatoriosList({ pacienteId }) {
       setFormData({ titulo: '', observacoes: '', arquivo: null })
       loadRelatorios()
     } catch (error) {
-      console.error('Erro ao enviar relatório:', error)
+      logger.error('Erro ao enviar relatório:', error)
       showToast('Erro ao enviar relatório: ' + (error.message || 'Erro desconhecido'), 'error')
     } finally {
       setUploading(false)
@@ -123,7 +124,7 @@ export default function RelatoriosList({ pacienteId }) {
       window.URL.revokeObjectURL(url)
       document.body.removeChild(a)
     } catch (error) {
-      console.error('Erro ao baixar relatório:', error)
+      logger.error('Erro ao baixar relatório:', error)
       showToast('Erro ao baixar relatório', 'error')
     }
   }
@@ -139,7 +140,7 @@ export default function RelatoriosList({ pacienteId }) {
       showToast('Relatório excluído com sucesso!')
       loadRelatorios()
     } catch (error) {
-      console.error('Erro ao excluir relatório:', error)
+      logger.error('Erro ao excluir relatório:', error)
       showToast('Erro ao excluir relatório', 'error')
     }
   }
@@ -157,7 +158,7 @@ export default function RelatoriosList({ pacienteId }) {
   return (
     <div className="space-y-3 sm:space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="text-base font-semibold leading-snug text-neutral-900 sm:text-lg">
+        <h3 className="text-base font-semibold leading-snug text-foreground sm:text-lg">
           Relatórios do paciente
         </h3>
         <button
@@ -183,13 +184,13 @@ export default function RelatoriosList({ pacienteId }) {
           {relatorios.map((relatorio) => (
             <div
               key={relatorio.id}
-              className="rounded-lg border border-neutral-200 bg-white p-3 transition-shadow hover:shadow-md sm:p-4"
+              className="rounded-lg border border-border bg-surface p-3 transition-shadow sm:p-4"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex min-w-0 flex-1 items-start gap-2 sm:gap-3">
                   <div className="text-2xl leading-none sm:text-3xl">{getFileIcon(relatorio.tipo_arquivo)}</div>
                   <div className="min-w-0 flex-1">
-                    <h4 className="text-sm font-semibold text-neutral-900 sm:text-base">{relatorio.titulo}</h4>
+                    <h4 className="text-sm font-semibold text-foreground sm:text-base">{relatorio.titulo}</h4>
                     <p className="mt-1 text-xs text-neutral-600 sm:text-sm">
                       Profissional: {relatorio.profissional_nome || 'Não informado'}
                     </p>
@@ -198,7 +199,7 @@ export default function RelatoriosList({ pacienteId }) {
                         {relatorio.observacoes}
                       </p>
                     )}
-                    <p className="mt-2 text-[11px] text-neutral-500 sm:text-xs">
+                    <p className="mt-2 text-xs text-neutral-500 sm:text-xs">
                       Enviado em{' '}
                       {(() => {
                         const date = parseDateSafe(relatorio.data_upload)
@@ -206,12 +207,12 @@ export default function RelatoriosList({ pacienteId }) {
                         return `${date.toLocaleDateString('pt-BR')} às ${date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
                       })()}
                     </p>
-                    <p className="text-[11px] text-neutral-500 break-all sm:text-xs">
+                    <p className="text-xs text-neutral-500 break-all sm:text-xs">
                       {relatorio.nome_arquivo_original}
                     </p>
                   </div>
                 </div>
-                <div className="flex shrink-0 justify-end gap-1 border-t border-neutral-100 pt-2 sm:border-0 sm:pt-0">
+                <div className="flex shrink-0 justify-end gap-1 border-t border-border-subtle pt-2 sm:border-0 sm:pt-0">
                   <button
                     type="button"
                     onClick={() => handleDownload(relatorio.id, relatorio.nome_arquivo_original)}
@@ -237,12 +238,12 @@ export default function RelatoriosList({ pacienteId }) {
 
       {/* Modal de Upload */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
-          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-4 shadow-xl sm:rounded-lg sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-overlay/40 p-0 sm:items-center sm:p-4">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-4 shadow-modal sm:rounded-lg sm:p-6">
             <h2 className="mb-3 text-lg font-bold sm:mb-4 sm:text-xl">Upload de relatório</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">
                   Título do Relatório *
                 </label>
                 <input
@@ -251,12 +252,12 @@ export default function RelatoriosList({ pacienteId }) {
                   onChange={(e) => setFormData({...formData, titulo: e.target.value})}
                   required
                   placeholder="Ex: Exame de Audiometria"
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="input-field"
                 />
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">
                   Observações
                 </label>
                 <textarea
@@ -264,12 +265,12 @@ export default function RelatoriosList({ pacienteId }) {
                   onChange={(e) => setFormData({...formData, observacoes: e.target.value})}
                   rows={3}
                   placeholder="Observações adicionais sobre o relatório..."
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  className="input-field"
                 />
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">
                   Arquivo (PDF, DOC ou DOCX) *
                 </label>
                 <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-neutral-300 border-dashed rounded-lg hover:border-primary-400 transition-colors">
@@ -308,7 +309,7 @@ export default function RelatoriosList({ pacienteId }) {
                     setFormData({ titulo: '', observacoes: '', arquivo: null })
                   }}
                   disabled={uploading}
-                  className="flex-1 px-4 py-2 border border-neutral-300 rounded-lg hover:bg-neutral-50 disabled:opacity-50"
+                  className="flex-1 input-field hover:bg-neutral-50 disabled:opacity-50"
                 >
                   Cancelar
                 </button>
@@ -347,7 +348,7 @@ export default function RelatoriosList({ pacienteId }) {
             <AlertTriangle className="w-6 h-6 text-red-600" />
           </div>
           <div>
-            <p className="text-sm font-medium text-neutral-900">Tem certeza que deseja excluir este relatório?</p>
+            <p className="text-sm font-medium text-foreground">Tem certeza que deseja excluir este relatório?</p>
             <p className="text-sm text-neutral-500 mt-1">Esta ação não pode ser desfeita.</p>
           </div>
           <div className="flex gap-3 w-full">

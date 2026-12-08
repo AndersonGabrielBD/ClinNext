@@ -166,30 +166,30 @@ export default function SalasPage() {
           {salas.map((sala) => (
             <div
               key={sala.id}
-              className={`bg-white rounded-2xl border border-neutral-100 shadow-card overflow-hidden transition-opacity animate-fade-in ${
-                sala.ativo === false ? 'opacity-60' : ''
-              }`}
+              className={`bg-surface rounded-2xl border border-border-subtle overflow-hidden transition-opacity animate-fade-in ${
+ sala.ativo === false ? 'opacity-60' : ''
+ }`}
             >
               {/* Card header */}
               <div className="flex items-start justify-between p-4 pb-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                    sala.ativo !== false ? 'bg-primary-50 text-primary-500' : 'bg-neutral-100 text-neutral-400'
-                  }`}>
+ sala.ativo !== false ? 'bg-primary-50 text-primary-500' : 'bg-neutral-100 text-neutral-400'
+ }`}>
                     <DoorOpen className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-neutral-900 truncate">{sala.nome}</p>
+                    <p className="text-sm font-semibold text-foreground truncate">{sala.nome}</p>
                     {sala.descricao && (
                       <p className="text-xs text-neutral-500 truncate mt-0.5">{sala.descricao}</p>
                     )}
                   </div>
                 </div>
-                <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-lg flex-shrink-0 ml-2 ${
-                  sala.ativo !== false
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-neutral-100 text-neutral-500'
-                }`}>
+                <span className={`text-xs font-bold uppercase tracking-wide px-2 py-0.5 rounded-lg flex-shrink-0 ml-2 ${
+ sala.ativo !== false
+ ? 'bg-green-100 text-green-700'
+ : 'bg-neutral-100 text-neutral-500'
+ }`}>
                   {sala.ativo !== false ? 'Ativa' : 'Inativa'}
                 </span>
               </div>
@@ -204,7 +204,7 @@ export default function SalasPage() {
 
               {/* Actions */}
               {(canEdit || canDelete) && (
-                <div className="flex items-center gap-1 px-3 py-2 border-t border-neutral-50 bg-neutral-50/50 rounded-b-2xl">
+                <div className="flex items-center gap-1 px-3 py-2 border-t border-border-subtle bg-neutral-50/50 rounded-b-2xl">
                   {canEdit && (
                     <>
                       <Button
@@ -256,7 +256,7 @@ export default function SalasPage() {
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-semibold text-neutral-700 mb-1.5">
+            <label className="mb-1.5 block text-13 font-semibold text-secondary">
               Nome da sala *
             </label>
             <input
@@ -271,7 +271,7 @@ export default function SalasPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-neutral-700 mb-1.5">
+            <label className="mb-1.5 block text-13 font-semibold text-secondary">
               Descrição
             </label>
             <input
@@ -284,7 +284,7 @@ export default function SalasPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-neutral-700 mb-1.5">
+            <label className="mb-1.5 block text-13 font-semibold text-secondary">
               Capacidade
             </label>
             <input
@@ -303,13 +303,13 @@ export default function SalasPage() {
               role="switch"
               aria-checked={formData.ativo}
               onClick={() => setFormData({ ...formData, ativo: !formData.ativo })}
-              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1 ${
-                formData.ativo ? 'bg-primary-500' : 'bg-neutral-300'
-              }`}
+              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-1 ${
+ formData.ativo ? 'bg-primary-500' : 'bg-neutral-300'
+ }`}
             >
-              <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
-                formData.ativo ? 'translate-x-4' : 'translate-x-0.5'
-              }`} />
+              <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-surface shadow transition-transform ${
+ formData.ativo ? 'translate-x-4' : 'translate-x-0.5'
+ }`} />
             </button>
             <span className="text-sm text-neutral-700">Sala ativa</span>
           </div>
@@ -335,7 +335,7 @@ export default function SalasPage() {
         <div className="space-y-4">
           <p className="text-sm text-neutral-600">
             Tem certeza que deseja remover a sala{' '}
-            <strong className="text-neutral-900">{deleteConfirm.sala?.nome}</strong>?
+            <strong className="text-foreground">{deleteConfirm.sala?.nome}</strong>?
             Esta ação não poderá ser desfeita.
           </p>
           <div className="flex gap-2">

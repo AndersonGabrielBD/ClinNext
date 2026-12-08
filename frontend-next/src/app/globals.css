@@ -2,41 +2,108 @@
 @import "tailwindcss/components";
 @import "tailwindcss/utilities";
 
-:root {
-  --primary-50: #f0faf5;
-  --primary-100: #dcf2e8;
-  --primary-500: #2D6A4F;
-  --primary-600: #256347;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --shadow-card: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
-  --shadow-card-hover: 0 4px 16px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
-  --shadow-modal: 0 20px 60px rgba(0,0,0,0.15), 0 8px 20px rgba(0,0,0,0.1);
-}
+/*
+ * ClinNext — Design tokens v2 (tema claro).
+ * Valores dos mockups aprovados (Direção A · Sereno). Formato "H S% L%" para
+ * permitir opacidade no Tailwind: bg-primary/10, ring-ring/40.
+ * Dark mode ainda NÃO está ligado de propósito.
+ */
+@layer base {
+  :root {
+    color-scheme: light;
 
-* {
-  padding: 0;
-  margin: 0;
-  box-sizing: border-box;
-}
+    /* Superfícies */
+    --background: 80 14.3% 95.9%;        /* #F5F6F3 fundo do app */
+    --surface: 0 0% 100%;                /* #FFFFFF cards, tabelas, modais */
+    --surface-2: 120 11.1% 98.2%;        /* #FAFBFA cabeçalho de tabela, rodapé de form */
+    --surface-3: 135 13.3% 94.1%;        /* #EEF2EF chips neutros, trilhas, avatares */
+    --track: 135 9.5% 91.8%;             /* #E8ECE9 trilho do segmented control */
+    --sidebar: 0 0% 100%;
+    --overlay: 168 17.9% 11%;            /* usar com /40 */
 
-html {
-  scroll-behavior: smooth;
-}
+    /* Texto */
+    --foreground: 168 17.9% 11%;         /* #17211F */
+    --foreground-soft: 162 10.2% 19.2%;  /* #2C3633 leitura longa */
+    --secondary-foreground: 164 8% 26.9%;/* #3F4A47 nav, células */
+    --muted-foreground: 164 5.6% 38.6%;  /* #5D6865 secundário (5.8:1) */
+    --subtle-foreground: 164 4.9% 44.1%; /* #6B7673 placeholders (4.7:1) */
 
-body {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background: linear-gradient(135deg, #f0faf5 0%, #F8F9FA 40%, #f0f4ff 100%);
-  color: #212529;
-  min-height: 100vh;
-  /* Não usar overflow-x em body: quebra position:fixed da sidebar/header no mobile (Safari/iOS). */
+    /* Bordas e foco */
+    --border: 120 7.7% 89.8%;            /* #E3E7E3 */
+    --border-subtle: 120 9.1% 93.5%;     /* #EDF0ED divisórias internas */
+    --border-strong: 158 8.5% 74.7%;     /* #B9C4C0 */
+    --input: 140 7.7% 84.7%;             /* #D5DBD7 */
+    --ring: 173 74.8% 21.8%;
+
+    /* Marca */
+    --primary: 173 74.8% 21.8%;          /* #0E6157 */
+    --primary-hover: 172 76.2% 16.5%;    /* #0A4A42 */
+    --primary-foreground: 0 0% 100%;
+    --primary-soft: 166 31.7% 92%;       /* #E4F1EE item ativo */
+    --primary-soft-foreground: 173 74.8% 21.8%;
+    --primary-tint: 160 33.3% 96.5%;     /* #F3F9F7 linha em destaque */
+    --primary-muted: 162 21.5% 84.5%;    /* #CFE0DB barras, bordas tingidas */
+
+    /* Estados */
+    --success: 143 57.4% 26.7%;          /* #1D6B3B */
+    --success-soft: 136 36.6% 92%;       /* #E3F2E7 */
+    --warning: 33 100% 27.1%;            /* #8A4B00 */
+    --warning-soft: 40 100% 92%;         /* #FFF1D6 */
+    --danger: 5 64% 37.1%;               /* #9B2C22 */
+    --danger-soft: 8 75% 93.7%;          /* #FBE6E3 */
+    --danger-strong: 6 63.4% 46.1%;      /* #C0392B */
+    --info: 213 60.8% 29%;               /* #1D4677 */
+    --info-soft: 211 62.2% 92.7%;        /* #E1ECF8 */
+    --violet: 257 43.5% 33.3%;           /* #45307A confidencial */
+    --violet-soft: 254 48.6% 93.1%;      /* #E9E5F6 */
+    --now: 17 88.3% 40.4%;               /* #C2410C linha do "agora" */
+
+    /* Layout */
+    --sidebar-width: 232px;
+  }
+
+  html {
+    font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    min-height: 100vh;
+    /* Não usar overflow-x em body: quebra position:fixed da sidebar/header no mobile (Safari/iOS). */
+  }
+
+  *, ::before, ::after { border-color: hsl(var(--border)); }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  ::selection { background: hsl(var(--primary) / 0.18); }
+
+  a, button {
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+  }
+
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -44,86 +111,62 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #DEE2E6;
+  background: hsl(var(--border-strong) / 0.7);
   border-radius: 99px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #ADB5BD;
+  background: hsl(var(--border-strong));
 }
 
-*:focus-visible {
-  outline: 2px solid #2D6A4F;
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-a, button {
-  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, opacity 150ms ease, transform 100ms ease;
-}
-
-.card {
-  background: #fff;
-  border-radius: var(--radius-md);
-  border: 1px solid #E9ECEF;
-  box-shadow: var(--shadow-card);
-  transition: box-shadow 200ms ease, transform 200ms ease;
-}
-
-.card:hover {
-  box-shadow: var(--shadow-card-hover);
-}
-
+/*
+ * Classes legadas reescritas com os tokens: telas antigas que ainda as usam
+ * herdam o visual novo (cards planos, sem vidro, sem sombra forte).
+ */
 @layer components {
+  .card {
+    @apply bg-surface border border-border rounded-2xl;
+  }
+
+  /* Antigo glassmorphism: agora é um card plano. */
   .glass-card {
-    @apply bg-white/80 backdrop-blur-sm border border-white/60 rounded-2xl;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    @apply bg-surface border border-border rounded-2xl;
   }
 
   .stat-card {
-    @apply bg-white rounded-2xl border border-neutral-100 p-5;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-    transition: box-shadow 200ms ease, transform 200ms ease;
-  }
-
-  .stat-card:hover {
-    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-    transform: translateY(-1px);
+    @apply bg-surface rounded-2xl border border-border p-5;
   }
 
   .page-header {
-    @apply flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6;
+    @apply flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6;
   }
 
   .page-title {
-    @apply text-xl md:text-2xl font-bold text-neutral-900;
+    @apply text-2xl md:text-28 font-bold tracking-tight text-foreground;
   }
 
   .page-subtitle {
-    @apply text-sm text-neutral-500 mt-0.5;
+    @apply text-sm text-muted-foreground mt-1;
   }
 
   .input-field {
-    @apply w-full px-3 py-2.5 text-sm border border-neutral-200 rounded-xl 
-           focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 
-           outline-none bg-white transition-all duration-150
-           placeholder:text-neutral-400;
+    @apply w-full min-h-[44px] px-3.5 py-2.5 text-sm text-foreground border border-input rounded-xl bg-surface
+           outline-none transition-colors duration-150
+           placeholder:text-subtle
+           focus:border-primary focus:ring-2 focus:ring-primary/20
+           disabled:bg-surface-2 disabled:text-muted-foreground disabled:cursor-not-allowed;
   }
 
   .select-field {
-    @apply w-full px-3 py-2.5 text-sm border border-neutral-200 rounded-xl 
-           focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 
-           outline-none bg-white transition-all duration-150;
+    @apply w-full min-h-[44px] px-3.5 py-2.5 text-sm text-foreground border border-input rounded-xl bg-surface
+           outline-none transition-colors duration-150
+           focus:border-primary focus:ring-2 focus:ring-primary/20
+           disabled:bg-surface-2 disabled:text-muted-foreground disabled:cursor-not-allowed;
   }
 }
 
-@keyframes skeleton-shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
 .skeleton {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, hsl(var(--surface-3)) 25%, hsl(var(--surface-2)) 50%, hsl(var(--surface-3)) 75%);
   background-size: 200% 100%;
   animation: skeleton-loading 1.5s ease-in-out infinite;
 }
@@ -135,10 +178,10 @@ a, button {
 
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
-  10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
-  20%, 40%, 60%, 80% { transform: translateX(8px); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
 }
 
 .animate-shake {
-  animation: shake 0.5s ease-in-out;
+  animation: shake 0.35s ease-in-out;
 }

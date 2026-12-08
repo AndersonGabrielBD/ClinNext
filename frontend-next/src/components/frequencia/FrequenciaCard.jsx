@@ -9,6 +9,7 @@ import Link from 'next/link'
 import Toast from '@/components/common/Toast'
 import FrequenciaLista from './FrequenciaLista'
 import { getTodayBrazil } from '@/lib/dateUtils'
+import { logger } from '@/lib/logger'
 
 export default function FrequenciaCard({ pacienteId }) {
   const { user } = useAuth()
@@ -38,7 +39,7 @@ export default function FrequenciaCard({ pacienteId }) {
       const list = data?.data || data || []
       setProfissionais(Array.isArray(list) ? list : [])
     } catch (error) {
-      console.error('Erro ao carregar profissionais:', error)
+      logger.error('Erro ao carregar profissionais:', error)
       setProfissionais([])
     }
   }
@@ -53,7 +54,7 @@ export default function FrequenciaCard({ pacienteId }) {
       setEstatisticas(stats)
       setEstatisticasPorProfissional(statsPorProf)
     } catch (error) {
-      console.error('Erro ao carregar estatísticas:', error)
+      logger.error('Erro ao carregar estatísticas:', error)
     } finally {
       setLoading(false)
     }
@@ -90,7 +91,7 @@ export default function FrequenciaCard({ pacienteId }) {
       setToast({ show: true, message: 'Frequência registrada com sucesso!', type: 'success' })
       loadEstatisticas()
     } catch (error) {
-      console.error('Erro:', error)
+      logger.error('Erro:', error)
       setToast({ show: true, message: 'Erro ao registrar frequência', type: 'error' })
     }
   }
@@ -123,7 +124,7 @@ export default function FrequenciaCard({ pacienteId }) {
   return (
     <div className="space-y-3 sm:space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="text-base font-semibold leading-snug text-neutral-900 sm:text-lg">
+        <h3 className="text-base font-semibold leading-snug text-foreground sm:text-lg">
           Frequência de atendimentos
         </h3>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
@@ -149,7 +150,7 @@ export default function FrequenciaCard({ pacienteId }) {
       {/* Estatísticas Gerais */}
       {estatisticas && (
         <div className="grid grid-cols-1 gap-2 sm:gap-4 md:grid-cols-3">
-          <div className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
+          <div className="rounded-lg border border-border bg-surface p-3 sm:p-4">
             <div className="flex items-center gap-2 sm:gap-3">
               <div className="rounded bg-blue-100 p-1.5 sm:p-2">
                 <Calendar className="h-4 w-4 text-blue-600 sm:h-5 sm:w-5" />
@@ -161,7 +162,7 @@ export default function FrequenciaCard({ pacienteId }) {
             </div>
           </div>
 
-          <div className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
+          <div className="rounded-lg border border-border bg-surface p-3 sm:p-4">
             <div className="flex items-center gap-2 sm:gap-3">
               <div className="rounded bg-green-100 p-1.5 sm:p-2">
                 <CheckCircle className="h-4 w-4 text-green-600 sm:h-5 sm:w-5" />
@@ -173,7 +174,7 @@ export default function FrequenciaCard({ pacienteId }) {
             </div>
           </div>
 
-          <div className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
+          <div className="rounded-lg border border-border bg-surface p-3 sm:p-4">
             <div className="flex items-center gap-2 sm:gap-3">
               <div className="rounded bg-yellow-100 p-1.5 sm:p-2">
                 <TrendingUp className="h-4 w-4 text-yellow-600 sm:h-5 sm:w-5" />
@@ -188,20 +189,20 @@ export default function FrequenciaCard({ pacienteId }) {
       )}
 
       {/* Lista de Frequências com opção de deletar */}
-      <div className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
+      <div className="rounded-lg border border-border bg-surface p-3 sm:p-4">
         <FrequenciaLista pacienteId={pacienteId} user={user} />
       </div>
 
       {/* Estatísticas por Profissional */}
       {estatisticasPorProfissional.length > 0 && (
-        <div className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
+        <div className="rounded-lg border border-border bg-surface p-3 sm:p-4">
           <h4 className="mb-2 flex items-center gap-2 text-sm font-semibold sm:mb-3 sm:text-base">
             <User className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
             Frequência por profissional
           </h4>
           <div className="space-y-3">
             {estatisticasPorProfissional.map((prof) => (
-              <div key={prof.profissional_id} className="border border-neutral-200 rounded p-3">
+              <div key={prof.profissional_id} className="border border-border rounded p-3">
                 <div className="flex justify-between items-center mb-2">
                   <p className="font-medium">{prof.profissional_nome}</p>
                   <span className="text-sm font-semibold text-primary-600">
@@ -236,8 +237,8 @@ export default function FrequenciaCard({ pacienteId }) {
 
       {/* Modal de Registro */}
       {showRegistroModal && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
-          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-4 shadow-xl sm:rounded-lg sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-overlay/40 p-0 sm:items-center sm:p-4">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-4 shadow-modal sm:rounded-lg sm:p-6">
             <h2 className="mb-3 text-lg font-bold sm:mb-4 sm:text-xl">Registrar frequência</h2>
             
             {/* Info de quem registrou */}
@@ -246,21 +247,21 @@ export default function FrequenciaCard({ pacienteId }) {
                 <User className="w-5 h-5 text-blue-600" />
                 <div className="text-sm">
                   <p className="text-neutral-600">Registrado por:</p>
-                  <p className="font-medium text-neutral-900">{user.nome || user.email}</p>
+                  <p className="font-medium text-foreground">{user.nome || user.email}</p>
                 </div>
               </div>
             )}
 
             <form onSubmit={handleRegistrar} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">
                   Profissional que atendeu
                 </label>
                 <select
                   value={formData.profissional_id}
                   onChange={(e) => setFormData({ ...formData, profissional_id: e.target.value })}
                   required
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="input-field"
                 >
                   <option value="">Selecione o profissional</option>
                   {profissionais.map((p) => (
@@ -275,7 +276,7 @@ export default function FrequenciaCard({ pacienteId }) {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">
                   Data do Atendimento
                 </label>
                 <input
@@ -284,7 +285,7 @@ export default function FrequenciaCard({ pacienteId }) {
                   onChange={(e) => setFormData({ ...formData, data_atendimento: e.target.value })}
                   required
                   max={getTodayBrazil()}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="input-field"
                 />
                 <p className="text-xs text-neutral-500 mt-1">
                   Não pode ser uma data futura
@@ -292,14 +293,14 @@ export default function FrequenciaCard({ pacienteId }) {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">
                   Compareceu?
                 </label>
                 <select
                   value={formData.compareceu}
                   onChange={(e) => setFormData({ ...formData, compareceu: e.target.value })}
                   required
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="input-field"
                 >
                   <option value={true}>Sim</option>
                   <option value={false}>Não</option>
@@ -307,14 +308,14 @@ export default function FrequenciaCard({ pacienteId }) {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">
                   Observações (opcional)
                 </label>
                 <textarea
                   value={formData.observacoes}
                   onChange={(e) => setFormData({ ...formData, observacoes: e.target.value })}
                   rows={3}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="input-field"
                   placeholder="Adicione observações sobre o atendimento..."
                 />
               </div>
@@ -323,7 +324,7 @@ export default function FrequenciaCard({ pacienteId }) {
                 <button
                   type="button"
                   onClick={handleCloseRegistroModal}
-                  className="flex-1 px-4 py-2 border border-neutral-300 rounded-lg hover:bg-neutral-50 transition-colors"
+                  className="flex-1 input-field hover:bg-neutral-50 transition-colors"
                 >
                   Cancelar
                 </button>

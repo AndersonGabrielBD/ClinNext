@@ -7,33 +7,47 @@ import { agendamentoService } from '@/services/agendamentoService'
 import { frequenciaService } from '@/services/frequenciaService'
 import * as api from '@/lib/api'
 import Button from '@/components/common/Button'
+import Modal from '@/components/common/Modal'
+import { Select, Textarea } from '@/components/ui/Field'
 import { getUserRole } from '@/utils/auth'
 import { formatTimeHHmm } from '@/lib/dateUtils'
+import { logger } from '@/lib/logger'
 
+// Status → badge (fundo suave + texto), mesma semântica dos mockups.
 export const STATUS_COLORS = {
-  agendada:       'bg-yellow-100 text-yellow-700 border-yellow-200',
-  confirmada:     'bg-blue-100 text-blue-700 border-blue-200',
-  em_atendimento: 'bg-purple-100 text-purple-700 border-purple-200',
-  concluida:      'bg-green-100 text-green-700 border-green-200',
-  cancelada:      'bg-red-100 text-red-700 border-red-200',
-  faltou:         'bg-orange-100 text-orange-700 border-orange-200',
+  agendada:       'bg-warning-soft text-warning border-warning-200',
+  confirmada:     'bg-success-soft text-success border-success-200',
+  em_atendimento: 'bg-primary text-primary-foreground border-primary',
+  concluida:      'bg-surface-3 text-secondary border-border',
+  cancelada:      'bg-surface-2 text-muted-foreground border-border',
+  faltou:         'bg-danger-soft text-danger border-danger-200',
 }
 
 export const STATUS_SIDEBAR = {
-  agendada:       'bg-yellow-400',
-  confirmada:     'bg-blue-500',
-  em_atendimento: 'bg-purple-500',
-  concluida:      'bg-green-500',
-  cancelada:      'bg-red-400',
-  faltou:         'bg-orange-400',
+  agendada:       'bg-warning-500',
+  confirmada:     'bg-success-500',
+  em_atendimento: 'bg-primary',
+  concluida:      'bg-neutral-500',
+  cancelada:      'bg-neutral-300',
+  faltou:         'bg-danger-500',
+}
+
+// Bloco de evento na linha do tempo (Agenda.dc.html: fundo suave + borda esquerda 3px)
+export const STATUS_CARD = {
+  agendada:       'border-l-warning-500 bg-warning-50 text-warning-800',
+  confirmada:     'border-l-primary bg-cat-teal-bg text-cat-teal-fg',
+  em_atendimento: 'border-l-primary bg-cat-teal-bg text-cat-teal-fg ring-2 ring-primary',
+  concluida:      'border-l-neutral-400 bg-surface-3 text-secondary',
+  cancelada:      'border-l-neutral-300 bg-surface-2 text-muted-foreground',
+  faltou:         'border-l-danger-strong bg-danger-soft text-danger',
 }
 
 export const STATUS_LABELS = {
-  agendada:       'Agendada',
-  confirmada:     'Confirmada',
-  em_atendimento: 'Em Atendimento',
-  concluida:      'Concluída',
-  cancelada:      'Cancelada',
+  agendada:       'A confirmar',
+  confirmada:     'Confirmado',
+  em_atendimento: 'Em atendimento',
+  concluida:      'Concluído',
+  cancelada:      'Cancelado',
   faltou:         'Faltou',
 }
 
@@ -132,7 +146,7 @@ export default function AgendamentoCard({
       const list = data?.data || data || []
       setProfissionais(Array.isArray(list) ? list : [])
     } catch (error) {
-      console.error('Erro ao carregar profissionais:', error)
+      logger.error('Erro ao carregar profissionais:', error)
       setProfissionais([])
     }
   }
@@ -143,7 +157,7 @@ export default function AgendamentoCard({
       onRefresh()
       showToast?.('Agendamento confirmado!', 'success')
     } catch (error) {
-      console.error('Erro ao confirmar:', error)
+      logger.error('Erro ao confirmar:', error)
     }
   }
 
@@ -183,7 +197,7 @@ export default function AgendamentoCard({
       onRefresh()
       showToast?.(concluirMode === 'concluida' ? 'Agendamento concluído e frequência registrada!' : 'Falta registrada.', 'success')
     } catch (error) {
-      console.error('Erro ao concluir:', error)
+      logger.error('Erro ao concluir:', error)
       showToast?.(error?.message || 'Erro ao concluir agendamento', 'error')
     } finally {
       setConcluirLoading(false)
@@ -205,55 +219,123 @@ export default function AgendamentoCard({
 
   const statusLabel = STATUS_LABELS[agendamento.status] || agendamento.status
 
+  const concluirModal = (
+    <Modal
+      isOpen={showConcluirModal}
+      onClose={() => setShowConcluirModal(false)}
+      title={concluirMode === 'concluida' ? 'Concluir e registrar frequência' : 'Marcar falta e registrar'}
+      description={
+        concluirMode === 'concluida'
+          ? 'O paciente compareceu? Confirme o profissional que realizou o atendimento.'
+          : 'Registre a falta e informe o profissional que estava agendado.'
+      }
+      size="md"
+      footer={
+        <>
+          <Button type="button" variant="secondary" onClick={() => setShowConcluirModal(false)}>
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            onClick={handleConcluirConfirm}
+            loading={concluirLoading}
+            disabled={!concluirForm.profissional_id}
+          >
+            {concluirLoading ? 'Salvando...' : concluirMode === 'concluida' ? 'Concluir e registrar' : 'Registrar falta'}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <Select
+          label="Paciente compareceu?"
+          value={String(concluirForm.compareceu)}
+          onChange={(e) => setConcluirForm({ ...concluirForm, compareceu: e.target.value === 'true' })}
+        >
+          <option value="true">Sim</option>
+          <option value="false">Não</option>
+        </Select>
+        <Select
+          label="Profissional que atendeu"
+          required
+          value={concluirForm.profissional_id}
+          onChange={(e) => setConcluirForm({ ...concluirForm, profissional_id: e.target.value })}
+        >
+          <option value="">Selecione o profissional</option>
+          {profissionais.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.nome_completo || p.email}
+            </option>
+          ))}
+        </Select>
+        <Textarea
+          label="Observações (opcional)"
+          value={concluirForm.observacoes}
+          onChange={(e) => setConcluirForm({ ...concluirForm, observacoes: e.target.value })}
+          rows={2}
+          placeholder="Observações..."
+        />
+      </div>
+    </Modal>
+  )
+
+  const menuItemClass =
+    'flex min-h-[40px] w-full items-center gap-2 px-3 py-2 text-left text-sm text-secondary hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none'
+
   // ─── COMPACT MODE (para linha do tempo) ──────────────────────────────────
   if (compact) {
+    const faltou = agendamento.status === 'faltou'
+    const cancelada = agendamento.status === 'cancelada'
     return (
       <>
-        {/* Sem overflow-hidden: senão o menu (absolute) fica recortado e some */}
-        <div className="relative flex items-stretch bg-white rounded-lg border border-neutral-100 shadow-sm overflow-visible group hover:shadow-md transition-shadow">
-          {/* Barra lateral colorida */}
-          <div className={`w-1.5 flex-shrink-0 rounded-l-lg ${STATUS_SIDEBAR[agendamento.status] || 'bg-neutral-300'}`} />
-
-          {/* Conteúdo principal */}
-          <div className="flex-1 flex items-center gap-3 px-3 py-2.5 min-w-0">
-            {/* Nome paciente + info */}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-semibold text-neutral-900 truncate">{pacienteNome}</span>
+        {/* Sem overflow-hidden: senão o menu fica recortado e some */}
+        <div
+          className={`relative flex items-stretch overflow-visible rounded-lg border-l-[3px] ${STATUS_CARD[agendamento.status] || 'border-l-neutral-300 bg-surface-2'} ${
+            agendamento.status === 'concluida' ? 'opacity-80' : ''
+          }`}
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-3 py-2 pl-3 pr-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold tabular-nums opacity-90">
+                  {formatTimeHHmm(agendamento.horario_inicio)} – {formatTimeHHmm(agendamento.horario_fim)}
+                </span>
+                <span className={`truncate text-sm font-bold ${faltou || cancelada ? 'line-through' : ''}`}>
+                  {pacienteNome}
+                </span>
                 {agendamento.recorrencia_id && (
-                  <span className="text-[10px] font-medium text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded-full border border-indigo-100 flex-shrink-0">Rec.</span>
+                  <span className="flex-shrink-0 rounded-full bg-violet-soft px-2 py-0.5 text-xs font-semibold text-violet">
+                    Recorrente
+                  </span>
                 )}
                 {agendamento.pacote_item_id && (
-                  <span className="text-[10px] font-medium text-teal-600 bg-teal-50 px-1.5 py-0.5 rounded-full border border-teal-100 flex-shrink-0">Pacote</span>
+                  <span className="flex-shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary">
+                    Pacote
+                  </span>
                 )}
               </div>
-              <div className="flex items-center gap-2 mt-0.5 text-xs text-neutral-500 flex-wrap">
-                <span className="flex items-center gap-0.5">
-                  <Stethoscope className="w-3 h-3" />
-                  <span className="truncate max-w-[120px]">{profissionalNome}</span>
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-secondary">
+                <span className="flex min-w-0 items-center gap-1">
+                  <Stethoscope className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span className="max-w-[160px] truncate">{profissionalNome}</span>
                 </span>
-                {agendamento.tipo_atendimento && (
-                  <span className="text-neutral-400">| {agendamento.tipo_atendimento}</span>
-                )}
+                {agendamento.tipo_atendimento && <span>· {agendamento.tipo_atendimento}</span>}
                 {agendamento.sala?.nome && (
-                  <span className="flex items-center gap-0.5 text-neutral-400">
-                    <MapPin className="w-3 h-3" />{agendamento.sala.nome}
+                  <span className="flex items-center gap-1">
+                    <MapPin className="h-3 w-3" aria-hidden="true" />
+                    {agendamento.sala.nome}
                   </span>
                 )}
               </div>
             </div>
 
-            {/* Horário fim */}
-            <div className="flex-shrink-0 text-right hidden sm:block">
-              <span className="text-xs text-neutral-400">até {formatTimeHHmm(agendamento.horario_fim)}</span>
-            </div>
-
-            {/* Status badge */}
-            <span className={`flex-shrink-0 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border ${STATUS_COLORS[agendamento.status] || 'bg-neutral-100 text-neutral-600 border-neutral-200'}`}>
+            <span
+              className={`hidden flex-shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold sm:inline-flex ${STATUS_COLORS[agendamento.status] || 'bg-surface-3 text-secondary'}`}
+            >
               {statusLabel}
             </span>
 
-            {/* Ações dropdown — portal + fixed para não ser recortado por overflow da timeline */}
+            {/* Ações — portal + fixed para não ser recortado pela timeline */}
             {!isProfissional && (
               <div className="relative flex-shrink-0">
                 <button
@@ -261,163 +343,117 @@ export default function AgendamentoCard({
                   type="button"
                   aria-expanded={showActionsDropdown}
                   aria-haspopup="menu"
+                  aria-label={`Ações do agendamento de ${pacienteNome}`}
                   onClick={toggleActionsDropdown}
-                  className="p-1.5 rounded-md hover:bg-neutral-100 text-neutral-400 hover:text-neutral-700 transition-colors"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg text-secondary transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <ChevronDown className={`w-4 h-4 transition-transform ${showActionsDropdown ? 'rotate-180' : ''}`} />
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform ${showActionsDropdown ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
                 </button>
-                {showActionsDropdown && typeof document !== 'undefined' && dropdownRect && createPortal(
-                  <>
-                    <div
-                      className="fixed inset-0 bg-transparent"
-                      aria-hidden
-                      style={{ zIndex: 100000 }}
-                      onClick={() => closeActionsDropdown()}
-                    />
-                    <div
-                      role="menu"
-                      className="fixed bg-white border border-neutral-200 rounded-lg shadow-xl py-1 max-h-[min(70vh,480px)] overflow-y-auto"
-                      style={{
-                        zIndex: 100001,
-                        top: dropdownRect.top,
-                        left: dropdownRect.left,
-                        width: dropdownRect.width,
-                        maxWidth: 'calc(100vw - 16px)',
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {agendamento.status === 'agendada' && (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => { handleConfirm(); closeActionsDropdown() }}
-                          className="w-full text-left px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50 flex items-center gap-2"
-                        >
-                          <CheckCircle className="w-4 h-4 text-blue-500" /> Confirmar
-                        </button>
-                      )}
-                      {(agendamento.status === 'agendada' || agendamento.status === 'confirmada' || agendamento.status === 'em_atendimento') && (
-                        <>
+                {showActionsDropdown &&
+                  typeof document !== 'undefined' &&
+                  dropdownRect &&
+                  createPortal(
+                    <>
+                      <div
+                        className="fixed inset-0 bg-transparent"
+                        aria-hidden
+                        style={{ zIndex: 100000 }}
+                        onClick={() => closeActionsDropdown()}
+                      />
+                      <div
+                        role="menu"
+                        className="fixed max-h-[min(70vh,480px)] overflow-y-auto rounded-xl border border-border bg-surface py-1 shadow-float"
+                        style={{
+                          zIndex: 100001,
+                          top: dropdownRect.top,
+                          left: dropdownRect.left,
+                          width: dropdownRect.width,
+                          maxWidth: 'calc(100vw - 16px)',
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') {
+                            closeActionsDropdown()
+                            actionsButtonRef.current?.focus()
+                          }
+                        }}
+                      >
+                        {agendamento.status === 'agendada' && (
                           <button
                             type="button"
                             role="menuitem"
-                            onClick={() => openConcluirModal('concluida')}
-                            className="w-full text-left px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50 flex items-center gap-2"
+                            autoFocus
+                            onClick={() => {
+                              handleConfirm()
+                              closeActionsDropdown()
+                            }}
+                            className={menuItemClass}
                           >
-                            <CheckCircle className="w-4 h-4 text-green-500" /> Concluir
+                            <CheckCircle className="h-4 w-4 text-success" aria-hidden="true" /> Confirmar
                           </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => openConcluirModal('faltou')}
-                            className="w-full text-left px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50 flex items-center gap-2"
-                          >
-                            <AlertCircle className="w-4 h-4 text-orange-500" /> Faltou
-                          </button>
-                        </>
-                      )}
-                      {agendamento.status !== 'concluida' && agendamento.status !== 'cancelada' && (
-                        <>
-                          <div className="border-t border-neutral-100 my-1" />
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => { onEdit(agendamento); closeActionsDropdown() }}
-                            className="w-full text-left px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50 flex items-center gap-2"
-                          >
-                            <Edit className="w-4 h-4 text-neutral-400" /> Editar
-                          </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => { onDelete(agendamento); closeActionsDropdown() }}
-                            className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
-                          >
-                            <Trash2 className="w-4 h-4" /> Cancelar
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </>,
-                  document.body
-                )}
+                        )}
+                        {(agendamento.status === 'agendada' ||
+                          agendamento.status === 'confirmada' ||
+                          agendamento.status === 'em_atendimento') && (
+                          <>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => openConcluirModal('concluida')}
+                              className={menuItemClass}
+                            >
+                              <CheckCircle className="h-4 w-4 text-primary" aria-hidden="true" /> Concluir
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => openConcluirModal('faltou')}
+                              className={menuItemClass}
+                            >
+                              <AlertCircle className="h-4 w-4 text-warning" aria-hidden="true" /> Faltou
+                            </button>
+                          </>
+                        )}
+                        {agendamento.status !== 'concluida' && agendamento.status !== 'cancelada' && (
+                          <>
+                            <div className="my-1 border-t border-border-subtle" />
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                onEdit(agendamento)
+                                closeActionsDropdown()
+                              }}
+                              className={menuItemClass}
+                            >
+                              <Edit className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Editar
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                onDelete(agendamento)
+                                closeActionsDropdown()
+                              }}
+                              className={`${menuItemClass} text-danger hover:bg-danger-soft`}
+                            >
+                              <Trash2 className="h-4 w-4" aria-hidden="true" /> Cancelar
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </>,
+                    document.body
+                  )}
               </div>
             )}
           </div>
         </div>
 
-        {/* Modal Concluir/Faltou */}
-        {showConcluirModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg mx-4">
-              <div className="flex items-center gap-3 mb-4">
-                <AlertCircle className="w-6 h-6 text-primary-600" />
-                <h2 className="text-lg font-bold">
-                  {concluirMode === 'concluida' ? 'Concluir e registrar frequência' : 'Marcar falta e registrar'}
-                </h2>
-              </div>
-              <p className="text-sm text-neutral-600 mb-4">
-                {concluirMode === 'concluida'
-                  ? 'O paciente compareceu? Confirme o profissional que realizou o atendimento.'
-                  : 'Registre a falta e informe o profissional que estava agendado.'}
-              </p>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">Paciente compareceu?</label>
-                  <select
-                    value={concluirForm.compareceu}
-                    onChange={(e) => setConcluirForm({ ...concluirForm, compareceu: e.target.value === 'true' })}
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  >
-                    <option value={true}>Sim</option>
-                    <option value={false}>Não</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">Profissional que atendeu</label>
-                  <select
-                    value={concluirForm.profissional_id}
-                    onChange={(e) => setConcluirForm({ ...concluirForm, profissional_id: e.target.value })}
-                    required
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  >
-                    <option value="">Selecione o profissional</option>
-                    {profissionais.map((p) => (
-                      <option key={p.id} value={p.id}>{p.nome_completo || p.email}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">Observações (opcional)</label>
-                  <textarea
-                    value={concluirForm.observacoes}
-                    onChange={(e) => setConcluirForm({ ...concluirForm, observacoes: e.target.value })}
-                    rows={2}
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                    placeholder="Observações..."
-                  />
-                </div>
-              </div>
-              <div className="flex gap-3 mt-6">
-                <button
-                  type="button"
-                  onClick={() => setShowConcluirModal(false)}
-                  className="flex-1 px-4 py-2 border border-neutral-300 rounded-lg hover:bg-neutral-50 transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConcluirConfirm}
-                  disabled={concluirLoading || !concluirForm.profissional_id}
-                  className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  {concluirLoading ? 'Salvando...' : concluirMode === 'concluida' ? 'Concluir e registrar' : 'Registrar falta'}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {concluirModal}
       </>
     )
   }
@@ -425,173 +461,119 @@ export default function AgendamentoCard({
   // ─── FULL MODE (modo padrão) ──────────────────────────────────────────────
   return (
     <>
-      <div className="bg-white rounded-xl border border-neutral-100 shadow-[0_1px_3px_rgba(0,0,0,0.05)] overflow-hidden">
-        {/* Top bar — time + status */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-50">
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 bg-primary-50 text-primary-700 px-2.5 py-1 rounded-lg">
-              <Clock className="w-3.5 h-3.5" />
-              <span className="text-xs font-semibold">{formatTimeHHmm(agendamento.horario_inicio)} – {formatTimeHHmm(agendamento.horario_fim)}</span>
-            </div>
-            <span className="text-xs text-neutral-400 hidden sm:inline">
-              {agendamento.data_agendamento}
+      <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary-soft px-2.5 py-1 text-xs font-semibold tabular-nums text-primary">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              {formatTimeHHmm(agendamento.horario_inicio)} – {formatTimeHHmm(agendamento.horario_fim)}
             </span>
+            <span className="hidden text-xs text-muted-foreground sm:inline">{agendamento.data_agendamento}</span>
             {agendamento.recorrencia_id && (
-              <span className="text-[10px] font-medium text-indigo-500 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100">
-                Recorrente
-              </span>
+              <span className="rounded-full bg-violet-soft px-2 py-0.5 text-xs font-semibold text-violet">Recorrente</span>
             )}
             {agendamento.pacote_item_id && (
-              <span className="text-[10px] font-medium text-teal-600 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-100">
-                Pacote
-              </span>
+              <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary">Pacote</span>
             )}
           </div>
-          <span className={`text-[10px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border ${STATUS_COLORS[agendamento.status] || 'bg-neutral-100 text-neutral-600 border-neutral-200'}`}>
+          <span
+            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_COLORS[agendamento.status] || 'bg-surface-3 text-secondary'}`}
+          >
             {statusLabel}
           </span>
         </div>
 
-        {/* Patient + Professional */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-0 divide-y sm:divide-y-0 sm:divide-x divide-neutral-50">
+        <div className="grid grid-cols-1 divide-y divide-border-subtle sm:grid-cols-2 sm:divide-x sm:divide-y-0">
           <div className="flex items-center gap-2.5 px-4 py-3">
-            <UserRound className="w-4 h-4 text-neutral-300 flex-shrink-0" />
+            <UserRound className="h-4 w-4 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="text-[10px] text-neutral-400 uppercase tracking-wide">Paciente</p>
-              <p className="text-sm font-semibold text-neutral-900 truncate">{pacienteNome}</p>
+              <p className="text-xs text-muted-foreground">Paciente</p>
+              <p className="truncate text-sm font-semibold text-foreground">{pacienteNome}</p>
             </div>
           </div>
           <div className="flex items-center gap-2.5 px-4 py-3">
-            <Stethoscope className="w-4 h-4 text-neutral-300 flex-shrink-0" />
+            <Stethoscope className="h-4 w-4 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="text-[10px] text-neutral-400 uppercase tracking-wide">Profissional</p>
-              <p className="text-sm font-medium text-neutral-700 truncate">{profissionalNome}</p>
+              <p className="text-xs text-muted-foreground">Profissional</p>
+              <p className="truncate text-sm font-medium text-secondary">{profissionalNome}</p>
             </div>
           </div>
         </div>
 
-        {/* Meta info */}
         {(agendamento.sala?.nome || agendamento.tipo_atendimento || agendamento.observacoes) && (
-          <div className="flex flex-wrap items-center gap-3 px-4 py-2 bg-neutral-50/60 border-t border-neutral-50 text-xs text-neutral-500">
+          <div className="flex flex-wrap items-center gap-3 border-t border-border-subtle bg-surface-2 px-4 py-2 text-xs text-secondary">
             {agendamento.sala?.nome && (
-              <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{agendamento.sala.nome}</span>
+              <span className="flex items-center gap-1">
+                <MapPin className="h-3 w-3" aria-hidden="true" />
+                {agendamento.sala.nome}
+              </span>
             )}
-            {agendamento.tipo_atendimento && (
-              <span className="font-medium text-neutral-600">{agendamento.tipo_atendimento}</span>
-            )}
-            {agendamento.observacoes && (
-              <span className="italic truncate max-w-[200px]">{agendamento.observacoes}</span>
-            )}
+            {agendamento.tipo_atendimento && <span className="font-medium">{agendamento.tipo_atendimento}</span>}
+            {agendamento.observacoes && <span className="max-w-[200px] truncate italic">{agendamento.observacoes}</span>}
           </div>
         )}
 
-        {/* Motivo de cancelamento */}
         {agendamento.status === 'cancelada' && agendamento.motivo_cancelamento && (
-          <div className="flex items-start gap-2 px-4 py-2 bg-red-50/60 border-t border-red-100 text-xs text-red-700">
-            <span className="font-semibold shrink-0">Motivo:</span>
+          <div className="flex items-start gap-2 border-t border-danger-100 bg-danger-soft px-4 py-2 text-xs text-danger">
+            <span className="shrink-0 font-semibold">Motivo:</span>
             <span>{agendamento.motivo_cancelamento}</span>
           </div>
         )}
 
-        {/* Actions */}
         {!isProfissional && (
-          <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-t border-neutral-50">
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-border-subtle px-4 py-2.5">
             {agendamento.status === 'agendada' && (
-              <Button size="sm" variant="outline" onClick={handleConfirm} icon={<CheckCircle className="w-3.5 h-3.5" />}>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={handleConfirm}
+                icon={<CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
                 Confirmar
               </Button>
             )}
             {(agendamento.status === 'agendada' || agendamento.status === 'confirmada') && (
               <>
-                <Button size="sm" variant="primary" onClick={handleComplete}>Concluir</Button>
-                <Button size="sm" variant="secondary" onClick={handleMarkAsMissed}>Faltou</Button>
+                <Button type="button" size="sm" variant="primary" onClick={handleComplete}>
+                  Concluir
+                </Button>
+                <Button type="button" size="sm" variant="secondary" onClick={handleMarkAsMissed}>
+                  Faltou
+                </Button>
               </>
             )}
             {agendamento.status === 'em_atendimento' && (
-              <Button size="sm" variant="primary" onClick={handleComplete}>Concluir</Button>
+              <Button type="button" size="sm" variant="primary" onClick={handleComplete}>
+                Concluir
+              </Button>
             )}
             {agendamento.status !== 'concluida' && agendamento.status !== 'cancelada' && (
-              <div className="flex items-center gap-1 ml-auto">
-                <Button size="sm" variant="ghost" onClick={() => onEdit(agendamento)} icon={<Edit className="w-3.5 h-3.5" />} />
-                <Button size="sm" variant="ghost" onClick={() => onDelete(agendamento)} icon={<Trash2 className="w-3.5 h-3.5" />} className="text-red-400 hover:text-red-600 hover:bg-red-50" />
+              <div className="ml-auto flex items-center gap-1">
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  onClick={() => onEdit(agendamento)}
+                  aria-label="Editar agendamento"
+                  icon={<Edit className="h-4 w-4" aria-hidden="true" />}
+                />
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  onClick={() => onDelete(agendamento)}
+                  aria-label="Cancelar agendamento"
+                  icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
+                  className="text-danger hover:bg-danger-soft hover:text-danger"
+                />
               </div>
             )}
           </div>
         )}
       </div>
 
-      {/* Modal Concluir/Faltou */}
-      {showConcluirModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg mx-4">
-            <div className="flex items-center gap-3 mb-4">
-              <AlertCircle className="w-6 h-6 text-primary-600" />
-              <h2 className="text-lg font-bold">
-                {concluirMode === 'concluida' ? 'Concluir e registrar frequência' : 'Marcar falta e registrar'}
-              </h2>
-            </div>
-            <p className="text-sm text-neutral-600 mb-4">
-              {concluirMode === 'concluida'
-                ? 'O paciente compareceu? Confirme o profissional que realizou o atendimento.'
-                : 'Registre a falta e informe o profissional que estava agendado.'}
-            </p>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Paciente compareceu?</label>
-                <select
-                  value={concluirForm.compareceu}
-                  onChange={(e) => setConcluirForm({ ...concluirForm, compareceu: e.target.value === 'true' })}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                >
-                  <option value={true}>Sim</option>
-                  <option value={false}>Não</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Profissional que atendeu</label>
-                <select
-                  value={concluirForm.profissional_id}
-                  onChange={(e) => setConcluirForm({ ...concluirForm, profissional_id: e.target.value })}
-                  required
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                >
-                  <option value="">Selecione o profissional</option>
-                  {profissionais.map((p) => (
-                    <option key={p.id} value={p.id}>{p.nome_completo || p.email}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Observações (opcional)</label>
-                <textarea
-                  value={concluirForm.observacoes}
-                  onChange={(e) => setConcluirForm({ ...concluirForm, observacoes: e.target.value })}
-                  rows={2}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                  placeholder="Observações..."
-                />
-              </div>
-            </div>
-            <div className="flex gap-3 mt-6">
-              <button
-                type="button"
-                onClick={() => setShowConcluirModal(false)}
-                className="flex-1 px-4 py-2 border border-neutral-300 rounded-lg hover:bg-neutral-50 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConcluirConfirm}
-                disabled={concluirLoading || !concluirForm.profissional_id}
-                className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                {concluirLoading ? 'Salvando...' : concluirMode === 'concluida' ? 'Concluir e registrar' : 'Registrar falta'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {concluirModal}
     </>
   )
 }

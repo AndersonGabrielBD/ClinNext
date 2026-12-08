@@ -2,8 +2,7 @@
 
 import { useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
-import { LogIn, AlertCircle, Mail, Activity } from 'lucide-react'
-import LoadingSpinner from '@/components/common/LoadingSpinner'
+import { AlertCircle, Plus } from 'lucide-react'
 import PasswordInput from '@/components/common/PasswordInput'
 import Link from 'next/link'
 
@@ -70,110 +69,128 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex bg-gradient-to-br from-primary-50/40 via-neutral-50 to-blue-50/30">
-      {/* Left panel — branding (desktop only) */}
-      <div className="hidden lg:flex flex-col justify-between w-2/5 bg-gradient-to-br from-primary-600 to-primary-800 p-12 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute -top-20 -right-20 w-80 h-80 rounded-full bg-white/20" />
-          <div className="absolute -bottom-32 -left-20 w-96 h-96 rounded-full bg-white/10" />
+    <div className="flex min-h-screen flex-wrap bg-background text-foreground">
+      {/* Painel da marca (mockup Login.dc.html) */}
+      <section className="relative hidden flex-[1_1_420px] flex-col justify-between gap-12 overflow-hidden bg-primary p-12 text-primary-foreground lg:flex">
+        <svg
+          aria-hidden="true"
+          width="520"
+          height="520"
+          viewBox="0 0 520 520"
+          className="pointer-events-none absolute -bottom-40 -right-40 opacity-[0.14]"
+        >
+          <circle cx="260" cy="260" r="250" fill="none" stroke="#FFFFFF" strokeWidth="1.5" />
+          <circle cx="260" cy="260" r="190" fill="none" stroke="#FFFFFF" strokeWidth="1.5" />
+          <circle cx="260" cy="260" r="130" fill="none" stroke="#FFFFFF" strokeWidth="1.5" />
+          <path d="M260 200v120M200 260h120" stroke="#FFFFFF" strokeWidth="10" strokeLinecap="round" />
+        </svg>
+        <div className="relative flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white text-primary">
+            <Plus className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
+          </span>
+          <span className="text-xl font-bold tracking-tight">ClinNext</span>
         </div>
-        <div className="relative z-10">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-              <Activity className="w-6 h-6 text-white" />
-            </div>
-            <span className="text-white font-bold text-lg tracking-tight">ClinNext</span>
-          </div>
-        </div>
-        <div className="relative z-10">
-          <h2 className="text-4xl font-bold text-white leading-tight mb-4">
-            Gestão clínica<br />simples e eficiente
-          </h2>
-          <p className="text-white/70 text-base leading-relaxed max-w-xs">
-            Plataforma completa para clínicas. Agenda, prontuários, financeiro e muito mais.
+        <div className="relative flex max-w-[440px] flex-col gap-4">
+          <p className="text-34 font-bold [text-wrap:balance]">
+            Agenda, prontuários e financeiro da clínica em um só lugar.
+          </p>
+          <p className="text-base leading-relaxed text-[#D3EAE5]">
+            Dados de saúde protegidos e acesso separado para cada profissional.
           </p>
         </div>
-        <p className="text-white/30 text-xs relative z-10">© 2026 ClinNext — Gestão de Clínicas</p>
-      </div>
+        <span className="relative text-13 text-[#BFE0D9]">© 2026 ClinNext</span>
+      </section>
 
-      {/* Right panel — form */}
-      <div className="flex-1 flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-sm animate-fade-in">
-          {/* Mobile logo */}
-          <div className="lg:hidden flex items-center gap-3 mb-10">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shadow-sm">
-              <Activity className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <span className="font-bold text-neutral-900 tracking-tight text-lg block">ClinNext</span>
-              <span className="text-[10px] font-medium text-neutral-400 uppercase tracking-wider">Gestão Clínica</span>
-            </div>
+      {/* Formulário */}
+      <section className="flex flex-[999_1_480px] items-center justify-center px-6 py-12">
+        <div className="w-full max-w-[400px] animate-fade-in">
+          {/* Logo no mobile */}
+          <div className="mb-10 flex items-center gap-2.5 lg:hidden">
+            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary text-primary-foreground">
+              <Plus className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
+            </span>
+            <span className="text-xl font-bold tracking-tight">ClinNext</span>
           </div>
 
-          <h1 className="text-3xl font-bold text-neutral-900 mb-1.5 tracking-tight">Bem-vindo</h1>
-          <p className="text-sm text-neutral-500 mb-8">Acesse sua conta para continuar</p>
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5" aria-describedby={error ? 'login-error' : undefined}>
+            <div className="flex flex-col gap-1.5">
+              <h1 className="text-28 font-bold">Entrar</h1>
+              <p className="text-15 text-muted-foreground">Use o e-mail cadastrado pela sua clínica.</p>
+            </div>
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
-            <div>
-              <label className="block text-xs font-bold text-neutral-600 uppercase tracking-wider mb-2">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="login-email" className="text-13 font-semibold text-secondary">
                 E-mail
               </label>
-              <div className="relative">
-                <Mail className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${fieldErrors.email ? 'text-red-400' : 'text-neutral-400'}`} />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={handleEmailChange}
-                  autoComplete="email"
-                  className={`w-full pl-10 pr-4 py-3 text-sm border rounded-xl outline-none transition-all
-                    focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500
-                    ${fieldErrors.email ? 'border-red-300 bg-red-50' : 'border-neutral-200 bg-white'}`}
-                  placeholder="seu@email.com"
-                  disabled={loading}
-                />
-              </div>
+              <input
+                id="login-email"
+                type="email"
+                value={email}
+                onChange={handleEmailChange}
+                autoComplete="email"
+                inputMode="email"
+                aria-invalid={fieldErrors.email || undefined}
+                className={`h-12 w-full rounded-xl border bg-surface px-3.5 text-15 text-foreground outline-none transition-colors placeholder:text-subtle focus:ring-2 ${
+                  fieldErrors.email
+                    ? 'border-danger-strong focus:border-danger-strong focus:ring-danger-strong/20'
+                    : 'border-input focus:border-primary focus:ring-primary/20'
+                }`}
+                placeholder="voce@clinica.com.br"
+                disabled={loading}
+              />
             </div>
 
             <PasswordInput
+              id="login-password"
               label="Senha"
               value={password}
               onChange={handlePasswordChange}
-              placeholder="••••••••"
+              placeholder="Sua senha"
               hasError={fieldErrors.password}
               disabled={loading}
               errorIcon={AlertCircle}
+              labelAside={
+                <Link
+                  href="/forgot-password"
+                  className="rounded text-13 font-semibold text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  Esqueci minha senha
+                </Link>
+              }
             />
 
             {error && (
-              <div className="flex items-center gap-2.5 p-3.5 bg-red-50 border border-red-200 rounded-xl animate-shake">
-                <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
-                <p className="text-sm text-red-700 font-medium">{error}</p>
+              <div
+                id="login-error"
+                role="alert"
+                className="flex items-center gap-2.5 rounded-xl border border-danger-200 bg-danger-soft p-3.5 animate-shake"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
+                <p className="text-sm font-medium text-danger">{error}</p>
               </div>
             )}
-
-            <div className="flex justify-end">
-              <Link href="/forgot-password" className="text-xs text-primary-600 hover:text-primary-700 font-semibold">
-                Esqueceu a senha?
-              </Link>
-            </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 bg-primary-500 text-white text-sm font-bold py-3 rounded-xl hover:bg-primary-600 transition-all shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-15 font-bold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? (
-                <div className="w-5 h-5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-              ) : (
                 <>
-                  <LogIn className="w-4 h-4" />
-                  Entrar no sistema
+                  <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden="true" />
+                  <span className="sr-only">Entrando…</span>
                 </>
+              ) : (
+                'Entrar'
               )}
             </button>
+
+            <p className="text-center text-13 leading-normal text-muted-foreground">
+              Ainda não tem acesso? Peça ao administrador da sua clínica.
+            </p>
           </form>
         </div>
-      </div>
+      </section>
     </div>
   )
 }

@@ -7,6 +7,7 @@ import { ROLE_NAMES } from '@/utils/roles'
 import { pacienteSchema, primeiroErro } from '@/lib/validation'
 import { AlertCircle } from 'lucide-react'
 import Button from '@/components/common/Button'
+import { logger } from '@/lib/logger'
 
 export default function PacienteForm({ paciente, onSuccess, onCancel }) {
   const [loading, setLoading] = useState(false)
@@ -50,7 +51,7 @@ export default function PacienteForm({ paciente, onSuccess, onCancel }) {
       const data = await usuarioService.getProfissionais()
       setProfissionais(data)
     } catch (error) {
-      console.error('Erro ao carregar profissionais:', error)
+      logger.error('Erro ao carregar profissionais:', error)
     } finally {
       setLoadingProfissionais(false)
     }
@@ -62,7 +63,7 @@ export default function PacienteForm({ paciente, onSuccess, onCancel }) {
       const ids = vinculos.map(v => v.id)
       setSelectedProfissionais(ids)
     } catch (error) {
-      console.error('Erro ao carregar profissionais do paciente:', error)
+      logger.error('Erro ao carregar profissionais do paciente:', error)
     }
   }
 
@@ -113,7 +114,7 @@ export default function PacienteForm({ paciente, onSuccess, onCancel }) {
   }
 
   const inputClass = "input-field"
-  const labelClass = "block text-sm font-semibold text-neutral-700 mb-1.5"
+  const labelClass = "mb-1.5 block text-13 font-semibold text-secondary"
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
@@ -126,7 +127,7 @@ export default function PacienteForm({ paciente, onSuccess, onCancel }) {
 
       {/* Dados Pessoais */}
       <div>
-        <h3 className="text-base font-bold text-neutral-900 mb-4 pb-2 border-b border-neutral-100">Dados Pessoais</h3>
+        <h3 className="text-base font-bold text-foreground mb-4 pb-2 border-b border-border-subtle">Dados Pessoais</h3>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="lg:col-span-2">
             <label className={labelClass}>Nome Completo *</label>
@@ -158,14 +159,14 @@ export default function PacienteForm({ paciente, onSuccess, onCancel }) {
             ) : profissionais.length === 0 ? (
               <div className="text-sm text-neutral-400 py-3">Nenhum profissional cadastrado</div>
             ) : (
-              <div className="space-y-1 max-h-48 overflow-y-auto border border-neutral-200 rounded-xl p-2">
+              <div className="space-y-1 max-h-48 overflow-y-auto border border-border rounded-xl p-2">
                 {profissionais.map((prof) => (
                   <label key={prof.id} className="flex items-center gap-3 p-2.5 hover:bg-neutral-50 rounded-lg cursor-pointer transition-colors">
                     <input
                       type="checkbox"
                       checked={selectedProfissionais.includes(prof.id)}
                       onChange={() => handleProfissionalToggle(prof.id)}
-                      className="w-4 h-4 text-primary-600 border-neutral-300 rounded focus:ring-primary-500"
+                      className="w-4 h-4 text-primary-600 border-neutral-300 rounded focus:ring-primary/30"
                     />
                     <div className="flex-1">
                       <p className="text-sm font-semibold text-neutral-800">{prof.nome_completo}</p>
@@ -198,7 +199,7 @@ export default function PacienteForm({ paciente, onSuccess, onCancel }) {
 
       {/* Contato */}
       <div>
-        <h3 className="text-base font-bold text-neutral-900 mb-4 pb-2 border-b border-neutral-100">Contato</h3>
+        <h3 className="text-base font-bold text-foreground mb-4 pb-2 border-b border-border-subtle">Contato</h3>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div>
             <label className={labelClass}>Telefone Principal</label>
@@ -217,7 +218,7 @@ export default function PacienteForm({ paciente, onSuccess, onCancel }) {
 
       {/* Endereço */}
       <div>
-        <h3 className="text-base font-bold text-neutral-900 mb-4 pb-2 border-b border-neutral-100">Endereço</h3>
+        <h3 className="text-base font-bold text-foreground mb-4 pb-2 border-b border-border-subtle">Endereço</h3>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-2">
             <label className={labelClass}>Logradouro</label>
@@ -248,7 +249,7 @@ export default function PacienteForm({ paciente, onSuccess, onCancel }) {
 
       {/* Responsável */}
       <div>
-        <h3 className="text-base font-bold text-neutral-900 mb-4 pb-2 border-b border-neutral-100">Responsável (se menor de idade)</h3>
+        <h3 className="text-base font-bold text-foreground mb-4 pb-2 border-b border-border-subtle">Responsável (se menor de idade)</h3>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div>
             <label className={labelClass}>Nome do Responsável</label>
@@ -276,7 +277,7 @@ export default function PacienteForm({ paciente, onSuccess, onCancel }) {
       </div>
 
       {/* Actions */}
-      <div className="flex gap-3 pt-2 border-t border-neutral-100">
+      <div className="flex gap-3 pt-2 border-t border-border-subtle">
         <Button type="submit" loading={loading} className="flex-1">
           {paciente ? 'Atualizar' : 'Cadastrar'} Paciente
         </Button>

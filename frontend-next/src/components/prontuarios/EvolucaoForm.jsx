@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { prontuarioService } from '@/services/prontuarioService'
 import { modeloEvolucaoService } from '@/services/modeloEvolucaoService'
 import Button from '@/components/common/Button'
+import { Input, Select, Textarea } from '@/components/ui/Field'
 import { evolucaoSchema, primeiroErro } from '@/lib/validation'
 import { HUMOR_OPTIONS, COMPORTAMENTO_OPTIONS } from '@/constants/evolucaoTemplates'
 
@@ -59,6 +60,7 @@ export default function EvolucaoForm({
   const [copyLoading, setCopyLoading] = useState(false)
   const [error, setError] = useState('')
   const [templateId, setTemplateId] = useState('')
+  const [origem, setOrigem] = useState(() => (defaultValues?.conteudo ? 'ultima' : 'branco'))
   const [modelos, setModelos] = useState([])
   const [modelosLoading, setModelosLoading] = useState(false)
   const [formData, setFormData] = useState(() => {
@@ -86,6 +88,7 @@ export default function EvolucaoForm({
         ? defaultValues.data_sessao_local
         : toDatetimeLocalValue(defaultValues.data_sessao) || ''
     setFormData(merged)
+    setOrigem(defaultValues?.conteudo ? 'ultima' : 'branco')
   }, [evolucao?.id, seed, defaultsKey])
 
   useEffect(() => {
@@ -186,146 +189,148 @@ export default function EvolucaoForm({
 
   const isEdit = Boolean(evolucao)
 
+  // "Começar a partir de" (NovaEvolucao.dc.html) — só usa a lógica que já existia:
+  // em branco = limpa os campos; modelo = templates da clínica; última = copiar evolução anterior.
+  const escolherOrigem = async (valor) => {
+    setOrigem(valor)
+    setError('')
+    if (valor === 'branco') {
+      setTemplateId('')
+      setFormData((prev) => ({ ...mapRowToForm(null), data_sessao_local: prev.data_sessao_local }))
+    } else if (valor === 'ultima') {
+      await handleCopyPrevious()
+    }
+  }
+
+  const ORIGENS = [
+    { value: 'branco', titulo: 'Em branco', desc: 'Campos vazios para escrever do zero' },
+    { value: 'modelo', titulo: 'Modelo da clínica', desc: 'Campos e textos-guia de um modelo' },
+    { value: 'ultima', titulo: 'Copiar a última', desc: 'Parte da sua evolução anterior para editar' },
+  ]
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg text-xs">
+        <div role="alert" className="rounded-xl border border-danger-200 bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
           {error}
         </div>
       )}
 
       {!isEdit && showTemplates && (
-        <div className="flex flex-col sm:flex-row gap-2 sm:items-end">
-          <div className="flex-1 min-w-0">
-            <label className="block text-xs font-medium text-neutral-600 mb-1">Usar template</label>
-            <select
+        <div className="flex flex-col gap-2.5">
+          <span id="evo-origem-label" className="text-13 font-semibold text-secondary">
+            Começar a partir de
+          </span>
+          <div role="radiogroup" aria-labelledby="evo-origem-label" className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {ORIGENS.map((o) => {
+              const on = origem === o.value
+              const busy = o.value === 'ultima' && copyLoading
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => escolherOrigem(o.value)}
+                  disabled={busy}
+                  className={`flex min-h-[44px] flex-col items-start gap-1 rounded-xl px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60 ${
+                    on ? 'border-2 border-primary bg-primary-tint' : 'border border-input bg-surface hover:bg-surface-2'
+                  }`}
+                >
+                  <span className="text-sm font-bold text-foreground">{busy ? 'Copiando…' : o.titulo}</span>
+                  <span className="text-13 text-muted-foreground">{o.desc}</span>
+                </button>
+              )
+            })}
+          </div>
+          {origem === 'modelo' && (
+            <Select
+              label="Modelo"
               value={templateId}
               onChange={(e) => applyTemplate(e.target.value)}
               disabled={modelosLoading}
-              className="w-full px-3 py-1.5 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none bg-white disabled:opacity-60"
             >
-              <option value="">
-                {modelosLoading ? 'Carregando modelos…' : 'Selecione um modelo…'}
-              </option>
+              <option value="">{modelosLoading ? 'Carregando modelos…' : 'Selecione um modelo…'}</option>
               {modelos.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.nome}
                 </option>
               ))}
-            </select>
-          </div>
-          <Button
-            type="button"
-            variant="secondary"
-            loading={copyLoading}
-            onClick={handleCopyPrevious}
-            className="whitespace-nowrap"
-          >
-            Copiar evolução anterior
-          </Button>
+            </Select>
+          )}
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label className="block text-xs font-medium text-neutral-600 mb-1">Humor</label>
-          <select
-            value={formData.humor}
-            onChange={(e) => setFormData({ ...formData, humor: e.target.value })}
-            className="w-full px-3 py-1.5 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none bg-white"
-          >
-            {HUMOR_OPTIONS.map((o) => (
-              <option key={o.value || 'empty'} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-neutral-600 mb-1">Comportamento</label>
-          <select
-            value={formData.comportamento}
-            onChange={(e) => setFormData({ ...formData, comportamento: e.target.value })}
-            className="w-full px-3 py-1.5 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none bg-white"
-          >
-            {COMPORTAMENTO_OPTIONS.map((o) => (
-              <option key={o.value || 'empty'} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div>
-        <label className="block text-xs font-medium text-neutral-600 mb-1">Data da sessão</label>
-        <input
+      <div className="grid grid-cols-1 gap-4 border-t border-border-subtle pt-5 sm:grid-cols-3">
+        <Input
+          label="Data da sessão"
           type="datetime-local"
           value={formData.data_sessao_local}
           onChange={(e) => setFormData({ ...formData, data_sessao_local: e.target.value })}
-          className="w-full px-3 py-1.5 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
         />
+        <Select label="Humor" value={formData.humor} onChange={(e) => setFormData({ ...formData, humor: e.target.value })}>
+          {HUMOR_OPTIONS.map((o) => (
+            <option key={o.value || 'empty'} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label="Comportamento"
+          value={formData.comportamento}
+          onChange={(e) => setFormData({ ...formData, comportamento: e.target.value })}
+        >
+          {COMPORTAMENTO_OPTIONS.map((o) => (
+            <option key={o.value || 'empty'} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Select>
       </div>
 
-      <div>
-        <label className="block text-xs font-medium text-neutral-600 mb-1">Título / resumo</label>
-        <input
-          type="text"
+      <div className="flex flex-col gap-[18px] border-t border-border-subtle pt-5">
+        <Input
+          label="Título / resumo"
           value={formData.titulo_resumo}
           onChange={(e) => setFormData({ ...formData, titulo_resumo: e.target.value })}
-          className="w-full px-3 py-1.5 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
           placeholder="Ex.: Retorno, avaliação, sessão X"
         />
-      </div>
-
-      <div>
-        <label className="block text-xs font-medium text-neutral-600 mb-1">Descrição da evolução *</label>
-        <textarea
+        <Textarea
+          label="Descrição da evolução"
+          required
+          rows={6}
           value={formData.conteudo}
           onChange={(e) => setFormData({ ...formData, conteudo: e.target.value })}
-          rows={6}
-          className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none font-mono leading-relaxed min-h-[7rem] max-h-48"
           placeholder="Evolução clínica, procedimentos, objetivos…"
-          required
+          textareaClassName="min-h-[9rem]"
         />
-      </div>
-
-      <div>
-        <label className="block text-xs font-medium text-neutral-600 mb-1">Observações</label>
-        <textarea
+        <Textarea
+          label="Observações"
+          rows={2}
           value={formData.observacoes}
           onChange={(e) => setFormData({ ...formData, observacoes: e.target.value })}
-          rows={2}
-          className="w-full px-3 py-1.5 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
           placeholder="Anotações gerais (não confidenciais)"
         />
-      </div>
-
-      <div>
-        <label className="block text-xs font-medium text-neutral-600 mb-1">
-          Observações confidenciais (uso interno)
-        </label>
-        <textarea
+        <Textarea
+          label="Observações confidenciais"
+          hint="Uso interno · não compartilhar com o paciente"
+          rows={2}
           value={formData.observacoes_confidenciais}
           onChange={(e) => setFormData({ ...formData, observacoes_confidenciais: e.target.value })}
-          rows={2}
-          className="w-full px-3 py-1.5 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
-          placeholder="Não compartilhar com o paciente"
         />
       </div>
 
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-2.5">
-        <p className="text-xs text-blue-800 leading-snug">
-          <strong>Importante:</strong> após salvar, você pode finalizar a evolução para torná-la imutável.
-        </p>
-      </div>
+      <p className="rounded-xl bg-background px-3.5 py-2.5 text-13 leading-relaxed text-secondary">
+        Depois de salvar, você pode <strong className="font-semibold text-foreground">finalizar</strong> a evolução
+        para torná-la imutável.
+      </p>
 
-      <div className="flex gap-2 pt-1">
-        <Button type="submit" loading={loading} size="sm" className="flex-1">
-          {evolucao ? 'Atualizar' : 'Registrar'} evolução
-        </Button>
-        <Button type="button" variant="secondary" size="sm" onClick={onCancel}>
+      <div className="-mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2.5 border-t border-border-subtle bg-surface-2 px-5 py-4 sm:-mx-6 sm:px-6">
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Cancelar
+        </Button>
+        <Button type="submit" loading={loading}>
+          {evolucao ? 'Atualizar evolução' : 'Registrar evolução'}
         </Button>
       </div>
     </form>

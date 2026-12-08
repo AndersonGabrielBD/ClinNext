@@ -59,14 +59,14 @@ export default function SuportePage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-neutral-100 shadow-card overflow-hidden">
+      <div className="bg-surface rounded-2xl border border-border-subtle overflow-hidden">
         <div className="p-6 md:p-8">
           <div className="flex items-start gap-4 mb-6">
             <div className="w-14 h-14 rounded-2xl bg-primary-50 flex items-center justify-center flex-shrink-0">
               <LifeBuoy className="w-7 h-7 text-primary-600" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-neutral-900">Reportar um problema</h2>
+              <h2 className="text-lg font-bold text-foreground">Reportar um problema</h2>
               <p className="text-sm text-neutral-500 mt-1 leading-relaxed">
                 O relatório é enviado automaticamente para o nosso time de suporte. Inclua o máximo de detalhes (tela, horário, o que você esperava).
               </p>
@@ -75,7 +75,7 @@ export default function SuportePage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="suporte-assunto" className="block text-sm font-medium text-neutral-700 mb-1.5">
+              <label htmlFor="suporte-assunto" className="mb-1.5 block text-13 font-semibold text-secondary.5">
                 Assunto <span className="text-neutral-400 font-normal">(opcional)</span>
               </label>
               <input
@@ -84,12 +84,12 @@ export default function SuportePage() {
                 value={assunto}
                 onChange={(e) => setAssunto(e.target.value)}
                 placeholder="Ex.: Erro ao salvar agendamento"
-                className="w-full px-4 py-2.5 rounded-xl border border-neutral-200 text-sm focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 outline-none transition-shadow"
+                className="w-full px-4 py-2.5 rounded-xl border border-border text-sm focus:ring-2 focus:ring-primary/30/30 focus:border-primary-500 outline-none transition-shadow"
                 maxLength={200}
               />
             </div>
             <div>
-              <label htmlFor="suporte-desc" className="block text-sm font-medium text-neutral-700 mb-1.5">
+              <label htmlFor="suporte-desc" className="mb-1.5 block text-13 font-semibold text-secondary.5">
                 O que aconteceu? <span className="text-red-500">*</span>
               </label>
               <textarea
@@ -98,7 +98,7 @@ export default function SuportePage() {
                 onChange={(e) => setDescricao(e.target.value)}
                 placeholder="Descreva o passo a passo, mensagens de erro e o que você tentou fazer..."
                 rows={6}
-                className="w-full px-4 py-3 rounded-xl border border-neutral-200 text-sm focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 outline-none transition-shadow resize-y min-h-[140px]"
+                className="w-full px-4 py-3 rounded-xl border border-border text-sm focus:ring-2 focus:ring-primary/30/30 focus:border-primary-500 outline-none transition-shadow resize-y min-h-[140px]"
                 maxLength={8000}
               />
               <p className="text-xs text-neutral-400 mt-1">{descricao.length} / 8000</p>
@@ -108,10 +108,10 @@ export default function SuportePage() {
               <div
                 role="alert"
                 className={`rounded-xl px-4 py-3 text-sm ${
-                  feedback.type === 'success'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-100'
-                    : 'bg-amber-50 text-amber-900 border border-amber-100'
-                }`}
+ feedback.type === 'success'
+ ? 'bg-emerald-50 text-emerald-800 border border-emerald-100'
+ : 'bg-amber-50 text-amber-900 border border-amber-100'
+ }`}
               >
                 {feedback.text}
               </div>
@@ -134,7 +134,7 @@ export default function SuportePage() {
               </button>
               <a
                 href={mailtoHref()}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-border text-sm font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
               >
                 <Mail className="w-4 h-4" />
                 Abrir no meu e-mail
@@ -143,7 +143,7 @@ export default function SuportePage() {
           </form>
         </div>
 
-        <div className="border-t border-neutral-100 px-6 py-4 bg-neutral-50/80">
+        <div className="border-t border-border-subtle px-6 py-4 bg-neutral-50/80">
           <p className="text-xs text-neutral-500 leading-relaxed">
             Nossa equipe agradece o feedback — priorizamos correções que afetam o seu dia a dia na
             clínica.

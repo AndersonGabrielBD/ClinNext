@@ -11,10 +11,10 @@ const iconMap = {
 }
 
 const colorMap = {
-  success: 'bg-white border-green-200 text-green-800',
-  error: 'bg-white border-red-200 text-red-800',
-  warning: 'bg-white border-yellow-200 text-yellow-800',
-  info: 'bg-white border-blue-200 text-blue-800'
+  success: 'bg-surface border-green-200 text-green-800',
+  error: 'bg-surface border-red-200 text-red-800',
+  warning: 'bg-surface border-yellow-200 text-yellow-800',
+  info: 'bg-surface border-blue-200 text-blue-800'
 }
 
 const iconColorMap = {
@@ -63,15 +63,17 @@ export default function Toast({
   if (!isVisible) return null
 
   return (
-    <div 
+    <div
+      role={type === 'error' ? 'alert' : 'status'}
+      aria-live={type === 'error' ? 'assertive' : 'polite'}
       className={`
-        fixed bottom-6 right-6 z-50 
-        flex items-center gap-3 
-        pl-1 pr-4 py-1 rounded-2xl shadow-float border overflow-hidden
-        ${colorMap[type]}
-        transform transition-all duration-300 ease-out
-        ${isLeaving ? 'translate-y-2 opacity-0 scale-95' : 'translate-y-0 opacity-100 scale-100'}
-      `}
+ fixed bottom-4 left-4 right-4 z-[70] sm:left-auto sm:bottom-6 sm:right-6 
+ flex items-center gap-3 
+ pl-1 pr-4 py-1 rounded-2xl shadow-float border overflow-hidden
+ ${colorMap[type]}
+ transform transition-all duration-300 ease-out
+ ${isLeaving ? 'translate-y-2 opacity-0 scale-95' : 'translate-y-0 opacity-100 scale-100'}
+ `}
     >
       <div className={`w-1 self-stretch rounded-full ${accentMap[type]}`} />
       <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${type === 'success' ? 'bg-green-50' : type === 'error' ? 'bg-red-50' : type === 'warning' ? 'bg-yellow-50' : 'bg-blue-50'}`}>
@@ -86,9 +88,10 @@ export default function Toast({
             onClose?.()
           }, 300)
         }}
-        className="p-1.5 hover:bg-neutral-100 rounded-lg transition-colors ml-2"
+        className="ml-2 flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        aria-label="Fechar aviso"
       >
-        <X className="w-3.5 h-3.5 text-neutral-400" />
+        <X className="h-4 w-4 text-neutral-500" aria-hidden="true" />
       </button>
     </div>
   )

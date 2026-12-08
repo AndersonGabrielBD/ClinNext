@@ -13,7 +13,7 @@ export default function ProntuarioCard({
   onDelete
 }) {
   return (
-    <div className="bg-white rounded-lg p-6 shadow-sm border border-neutral-200 hover:shadow-md transition-shadow">
+    <div className="bg-surface rounded-lg p-6 border border-border transition-shadow">
       <div className="flex flex-col lg:flex-row lg:items-start gap-4">
         {/* Icon */}
         <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center flex-shrink-0">
@@ -24,7 +24,7 @@ export default function ProntuarioCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-4 mb-3">
             <div className="flex-1 min-w-0">
-              <h3 className="text-lg font-semibold text-neutral-900 mb-1">
+              <h3 className="text-lg font-semibold text-foreground mb-1">
                 {prontuario.titulo}
               </h3>
               <div className="flex items-center gap-2 text-sm text-neutral-600">

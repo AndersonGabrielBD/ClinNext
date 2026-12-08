@@ -3,10 +3,9 @@ import { ChevronLeft, ChevronRight, Clock } from 'lucide-react'
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { formatTimeHHmm } from '@/lib/dateUtils'
-import { STATUS_COLORS, STATUS_SIDEBAR, STATUS_LABELS } from '@/components/agenda/AgendamentoCard'
+import { STATUS_COLORS } from '@/components/agenda/AgendamentoCard'
 
 /** Mesma ordem e cores da legenda da sidebar em agenda/page.js */
-const CALENDAR_LEGEND_ORDER = ['agendada', 'confirmada', 'em_atendimento', 'concluida', 'faltou', 'cancelada']
 
 export default function CalendarView({ agendamentos, onAgendamentoClick, selectedDate, onDateChange }) {
   const canOpenAgendamento = typeof onAgendamentoClick === 'function'
@@ -82,64 +81,54 @@ export default function CalendarView({ agendamentos, onAgendamentoClick, selecte
   }
 
   const getStatusColor = (status) =>
-    STATUS_COLORS[status] || 'bg-neutral-100 text-neutral-700 border-neutral-200'
+    STATUS_COLORS[status] || 'bg-surface-3 text-secondary border-border'
 
   const diasSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-neutral-200">
+    <div>
       {/* Header do Calendário */}
-      <div className="border-b border-neutral-200 p-3 sm:p-4">
+      <div className="border-b border-border-subtle pb-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex min-w-0 flex-1 items-center justify-center gap-2 sm:justify-start sm:gap-3">
             <button
               type="button"
               onClick={handlePrevMonth}
-              className="shrink-0 p-2 hover:bg-neutral-100 rounded-lg transition-colors"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-secondary transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label="Mês anterior"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
-            <h2 className="min-w-0 flex-1 text-center text-base font-semibold capitalize text-neutral-900 sm:flex-none sm:text-xl sm:min-w-[12rem]">
+            <h2 className="min-w-0 flex-1 text-center text-base font-bold capitalize text-foreground sm:flex-none sm:min-w-[12rem]">
               {format(currentMonth, 'MMMM yyyy', { locale: ptBR })}
             </h2>
             <button
               type="button"
               onClick={handleNextMonth}
-              className="shrink-0 p-2 hover:bg-neutral-100 rounded-lg transition-colors"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-secondary transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label="Próximo mês"
             >
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
           <button
             type="button"
             onClick={handleToday}
-            className="w-full shrink-0 px-4 py-2 text-sm font-medium text-primary-600 hover:bg-primary-50 rounded-lg transition-colors sm:w-auto"
+            className="h-10 w-full shrink-0 rounded-lg border border-border px-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:w-auto"
           >
             Hoje
           </button>
         </div>
-
-        {/* Legenda — mesmas cores e ordem da sidebar da agenda */}
-        <div className="flex flex-wrap gap-x-4 gap-y-2 mt-4 text-xs">
-          {CALENDAR_LEGEND_ORDER.map((key) => (
-            <div key={key} className="flex items-center gap-1.5">
-              <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${STATUS_SIDEBAR[key] || 'bg-neutral-400'}`} />
-              <span className="text-neutral-600">{STATUS_LABELS[key]}</span>
-            </div>
-          ))}
-        </div>
       </div>
 
       {/* Grid do Calendário */}
-      <div className="overflow-x-hidden p-2 sm:p-4">
+      <div className="overflow-x-hidden pt-3">
         {/* Cabeçalho dos dias da semana */}
         <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-1 sm:mb-2">
           {diasSemana.map((dia) => (
             <div
               key={dia}
-              className="text-center text-[10px] font-semibold text-neutral-600 py-1 sm:text-sm sm:py-2"
+              className="py-1 text-center text-xs font-medium text-muted-foreground sm:py-2 sm:text-13"
             >
               {dia}
             </div>
@@ -158,19 +147,29 @@ export default function CalendarView({ agendamentos, onAgendamentoClick, selecte
             return (
               <div
                 key={day.toString()}
+                role="button"
+                tabIndex={0}
+                aria-label={format(day, "d 'de' MMMM", { locale: ptBR }) + (agendamentosNoDia.length ? `, ${agendamentosNoDia.length} agendamento(s)` : '')}
+                aria-pressed={Boolean(isSelected)}
                 onClick={() => handleDayClick(day)}
-                className={`
-                  min-h-[64px] sm:min-h-[88px] md:min-h-[100px] lg:min-h-[120px] p-1 sm:p-2 border rounded-md sm:rounded-lg cursor-pointer transition-all
-                  ${!isCurrentMonth ? 'bg-neutral-50 opacity-50' : 'bg-white hover:bg-primary-50'}
-                  ${isToday ? 'border-primary-500 border-2 bg-primary-50' : 'border-neutral-200'}
-                  ${isSelected ? 'ring-2 ring-primary-500' : ''}
-                `}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    handleDayClick(day)
+                  }
+                }}
+                className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary
+ min-h-[64px] sm:min-h-[88px] md:min-h-[100px] lg:min-h-[120px] p-1 sm:p-2 border rounded-md sm:rounded-lg cursor-pointer transition-all
+ ${!isCurrentMonth ? 'bg-surface-2 opacity-60' : 'bg-surface hover:bg-primary-tint'}
+ ${isToday ? 'border-primary bg-primary-tint' : 'border-border-subtle'}
+ ${isSelected ? 'ring-2 ring-primary' : ''}
+ `}
               >
                 {/* Número do dia */}
                 <div className={`
-                  text-xs sm:text-sm font-semibold mb-0.5 sm:mb-2
-                  ${isToday ? 'text-primary-600' : isCurrentMonth ? 'text-neutral-900' : 'text-neutral-400'}
-                `}>
+ text-xs sm:text-sm font-semibold mb-0.5 sm:mb-2
+ ${isToday ? 'text-primary' : isCurrentMonth ? 'text-foreground' : 'text-muted-foreground'}
+ `}>
                   {format(day, 'd')}
                 </div>
 
@@ -184,10 +183,10 @@ export default function CalendarView({ agendamentos, onAgendamentoClick, selecte
                         onAgendamentoClick(ag)
                       } : undefined}
                       className={`
-                        text-xs p-1 rounded border transition-shadow
-                        ${canOpenAgendamento ? 'cursor-pointer hover:shadow-md' : 'cursor-default'}
-                        ${getStatusColor(ag.status)}
-                      `}
+ rounded-md border p-1 text-xs transition-colors
+ ${canOpenAgendamento ? 'cursor-pointer hover:brightness-95' : 'cursor-default'}
+ ${getStatusColor(ag.status)}
+ `}
                     >
                       <div className="flex items-center gap-1 mb-0.5">
                         <Clock className="w-3 h-3 shrink-0" />
@@ -201,14 +200,14 @@ export default function CalendarView({ agendamentos, onAgendamentoClick, selecte
                     </div>
                   ))}
                   {agendamentosNoDia.length > 3 && (
-                    <div className="text-xs text-primary-600 font-medium pl-1">
+                    <div className="pl-1 text-xs font-semibold text-primary">
                       +{agendamentosNoDia.length - 3} mais
                     </div>
                   )}
                 </div>
                 <div className="sm:hidden">
                   {agendamentosNoDia.length > 0 && (
-                    <p className="text-[10px] font-medium leading-tight text-primary-600">
+                    <p className="text-xs font-semibold leading-tight text-primary">
                       {agendamentosNoDia.length} agend.
                     </p>
                   )}
@@ -220,18 +219,18 @@ export default function CalendarView({ agendamentos, onAgendamentoClick, selecte
       </div>
 
       {/* Footer com estatísticas */}
-      <div className="border-t border-neutral-200 p-3 sm:p-4 bg-neutral-50">
-        <div className="flex flex-col gap-2 text-sm text-neutral-600 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-1">
+      <div className="mt-3 border-t border-border-subtle pt-3">
+        <div className="flex flex-col gap-2 text-13 text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-1">
           <span className="text-center sm:text-left">
-            <strong className="text-neutral-900">{agendamentos.length}</strong> agendamento(s) neste mês
+            <strong className="text-foreground">{agendamentos.length}</strong> agendamento(s) neste mês
           </span>
           <span className="text-center sm:text-left">
-            <strong className="text-neutral-900">
+            <strong className="text-foreground">
               {agendamentos.filter(a => ['agendada', 'confirmada'].includes(a.status)).length}
             </strong> agendado(s)
           </span>
           <span className="text-center sm:text-left">
-            <strong className="text-neutral-900">
+            <strong className="text-foreground">
               {agendamentos.filter(a => a.status === 'concluida').length}
             </strong> concluído(s)
           </span>

@@ -1,0 +1,1133 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClinNext Redesign</title>
+<meta name="description" content="Mockup de alta fidelidade do redesign do ClinNext (dados fictícios).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+  const v = (n) => `hsl(var(--${n}) / <alpha-value>)`;
+  tailwind.config = {
+    darkMode: ['class', '[data-theme="dark"]'],
+    theme: {
+      extend: {
+        colors: {
+          background: v('background'), foreground: v('foreground'),
+          surface: { DEFAULT: v('surface'), 2: v('surface-2'), 3: v('surface-3') },
+          sidebar: v('sidebar'), overlay: v('overlay'),
+          muted: { DEFAULT: v('surface-2'), foreground: v('muted-foreground') },
+          subtle: v('subtle-foreground'),
+          border: { DEFAULT: v('border'), strong: v('border-strong') },
+          input: v('input'), ring: v('ring'),
+          primary: { DEFAULT: v('primary'), hover: v('primary-hover'), foreground: v('primary-foreground'), soft: v('primary-soft'), 'soft-foreground': v('primary-soft-foreground') },
+          accent: { DEFAULT: v('accent'), foreground: v('accent-foreground'), soft: v('accent-soft'), 'soft-foreground': v('accent-soft-foreground') },
+          success: { DEFAULT: v('success'), soft: v('success-soft') },
+          warning: { DEFAULT: v('warning'), soft: v('warning-soft') },
+          danger: { DEFAULT: v('danger'), soft: v('danger-soft') },
+          info: { DEFAULT: v('info'), soft: v('info-soft') },
+          chart: { 1: v('chart-1'), 2: v('chart-2'), 3: v('chart-3') },
+        },
+        fontFamily: { sans: ['var(--font-sans)'] },
+        fontSize: {
+          '2xs': ['0.6875rem', { lineHeight: '1rem' }],
+          xs: ['0.75rem', { lineHeight: '1.125rem' }],
+          sm: ['0.8125rem', { lineHeight: '1.25rem' }],
+          base: ['0.875rem', { lineHeight: '1.375rem' }],
+          md: ['0.9375rem', { lineHeight: '1.5rem' }],
+          lg: ['1.0625rem', { lineHeight: '1.625rem', letterSpacing: '-0.005em' }],
+          xl: ['1.25rem', { lineHeight: '1.75rem', letterSpacing: '-0.01em' }],
+          '2xl': ['1.5rem', { lineHeight: '2rem', letterSpacing: '-0.015em' }],
+          '3xl': ['1.875rem', { lineHeight: '2.25rem', letterSpacing: '-0.02em' }],
+          '4xl': ['2.25rem', { lineHeight: '2.5rem', letterSpacing: '-0.025em' }],
+        },
+        borderRadius: { sm: 'var(--radius-sm)', DEFAULT: 'var(--radius)', md: 'var(--radius)', lg: 'var(--radius-lg)', xl: 'var(--radius-xl)' },
+        boxShadow: { xs: 'var(--shadow-xs)', sm: 'var(--shadow-sm)', md: 'var(--shadow-md)', lg: 'var(--shadow-lg)' },
+      },
+    },
+  };
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --background: 40 20% 98%; --surface: 0 0% 100%; --surface-2: 40 14% 96%; --surface-3: 36 12% 92%;
+    --sidebar: 40 18% 96.5%; --overlay: 24 10% 10%;
+    --foreground: 24 10% 10%; --muted-foreground: 25 6% 36%; --subtle-foreground: 25 5% 44%;
+    --border: 32 12% 88%; --border-strong: 30 9% 78%; --input: 32 12% 84%; --ring: 178 72% 30%;
+    --primary: 178 72% 25%; --primary-hover: 178 74% 21%; --primary-foreground: 0 0% 100%;
+    --primary-soft: 172 40% 94%; --primary-soft-foreground: 178 75% 20%;
+    --accent: 232 50% 52%; --accent-foreground: 0 0% 100%; --accent-soft: 230 60% 96%; --accent-soft-foreground: 232 50% 38%;
+    --success: 152 62% 28%; --success-soft: 145 45% 93%;
+    --warning: 30 92% 31%; --warning-soft: 42 90% 92%;
+    --danger: 0 68% 44%; --danger-soft: 0 85% 96%;
+    --info: 214 72% 40%; --info-soft: 214 90% 95%;
+    --st-agendada: 220 14% 34%; --st-agendada-soft: 220 16% 93%;
+    --st-confirmada: 178 72% 24%; --st-confirmada-soft: 172 40% 92%;
+    --st-atendimento: 262 48% 44%; --st-atendimento-soft: 262 70% 95%;
+    --st-concluida: 152 62% 27%; --st-concluida-soft: 145 45% 92%;
+    --st-cancelada: 25 5% 42%; --st-cancelada-soft: 36 12% 93%;
+    --st-faltou: 14 78% 38%; --st-faltou-soft: 18 90% 94%;
+    --chart-1: 178 72% 30%; --chart-2: 232 50% 56%; --chart-3: 36 88% 48%;
+    --radius-sm: 6px; --radius: 8px; --radius-lg: 12px; --radius-xl: 16px;
+    --shadow-xs: 0 1px 2px 0 rgb(28 25 23 / 0.05);
+    --shadow-sm: 0 1px 3px 0 rgb(28 25 23 / 0.06), 0 1px 2px -1px rgb(28 25 23 / 0.05);
+    --shadow-md: 0 4px 12px -2px rgb(28 25 23 / 0.08), 0 2px 4px -2px rgb(28 25 23 / 0.04);
+    --shadow-lg: 0 16px 40px -8px rgb(28 25 23 / 0.16), 0 4px 12px -4px rgb(28 25 23 / 0.06);
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --background: 30 8% 6%; --surface: 30 6% 9%; --surface-2: 30 5% 12%; --surface-3: 30 5% 16%;
+      --sidebar: 30 7% 7.5%; --overlay: 0 0% 0%;
+      --foreground: 40 15% 93%; --muted-foreground: 35 7% 68%; --subtle-foreground: 35 5% 58%;
+      --border: 30 5% 18%; --border-strong: 30 5% 26%; --input: 30 5% 22%; --ring: 174 60% 52%;
+      --primary: 174 58% 46%; --primary-hover: 174 60% 54%; --primary-foreground: 178 80% 8%;
+      --primary-soft: 176 45% 13%; --primary-soft-foreground: 172 55% 70%;
+      --accent: 230 75% 72%; --accent-foreground: 232 50% 12%; --accent-soft: 232 35% 17%; --accent-soft-foreground: 230 80% 82%;
+      --success: 150 50% 60%; --success-soft: 150 40% 13%;
+      --warning: 38 90% 62%; --warning-soft: 36 60% 13%;
+      --danger: 0 80% 70%; --danger-soft: 0 45% 15%;
+      --info: 212 85% 70%; --info-soft: 214 45% 15%;
+      --st-agendada: 220 14% 76%; --st-agendada-soft: 220 10% 17%;
+      --st-confirmada: 172 55% 66%; --st-confirmada-soft: 176 45% 13%;
+      --st-atendimento: 262 80% 80%; --st-atendimento-soft: 262 35% 18%;
+      --st-concluida: 150 50% 62%; --st-concluida-soft: 150 40% 13%;
+      --st-cancelada: 35 5% 62%; --st-cancelada-soft: 30 5% 15%;
+      --st-faltou: 18 85% 68%; --st-faltou-soft: 16 45% 15%;
+      --chart-1: 174 58% 48%; --chart-2: 230 75% 70%; --chart-3: 38 90% 58%;
+      --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.4); --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.45);
+      --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.5); --shadow-lg: 0 16px 40px -8px rgb(0 0 0 / 0.6);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --background: 30 8% 6%; --surface: 30 6% 9%; --surface-2: 30 5% 12%; --surface-3: 30 5% 16%;
+    --sidebar: 30 7% 7.5%; --overlay: 0 0% 0%;
+    --foreground: 40 15% 93%; --muted-foreground: 35 7% 68%; --subtle-foreground: 35 5% 58%;
+    --border: 30 5% 18%; --border-strong: 30 5% 26%; --input: 30 5% 22%; --ring: 174 60% 52%;
+    --primary: 174 58% 46%; --primary-hover: 174 60% 54%; --primary-foreground: 178 80% 8%;
+    --primary-soft: 176 45% 13%; --primary-soft-foreground: 172 55% 70%;
+    --accent: 230 75% 72%; --accent-foreground: 232 50% 12%; --accent-soft: 232 35% 17%; --accent-soft-foreground: 230 80% 82%;
+    --success: 150 50% 60%; --success-soft: 150 40% 13%;
+    --warning: 38 90% 62%; --warning-soft: 36 60% 13%;
+    --danger: 0 80% 70%; --danger-soft: 0 45% 15%;
+    --info: 212 85% 70%; --info-soft: 214 45% 15%;
+    --st-agendada: 220 14% 76%; --st-agendada-soft: 220 10% 17%;
+    --st-confirmada: 172 55% 66%; --st-confirmada-soft: 176 45% 13%;
+    --st-atendimento: 262 80% 80%; --st-atendimento-soft: 262 35% 18%;
+    --st-concluida: 150 50% 62%; --st-concluida-soft: 150 40% 13%;
+    --st-cancelada: 35 5% 62%; --st-cancelada-soft: 30 5% 15%;
+    --st-faltou: 18 85% 68%; --st-faltou-soft: 16 45% 15%;
+    --chart-1: 174 58% 48%; --chart-2: 230 75% 70%; --chart-3: 38 90% 58%;
+    --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.4); --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.45);
+    --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.5); --shadow-lg: 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  }
+
+  html { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  body { background-color: hsl(var(--background)); color: hsl(var(--foreground)); font-size: 0.875rem; line-height: 1.375rem; min-height: 100vh; }
+  *, ::before, ::after { border-color: hsl(var(--border)); }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: hsl(var(--primary) / 0.2); }
+  .tabular { font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+
+  /* Badges de status de agendamento */
+  .st { display: inline-flex; align-items: center; gap: .3rem; font-size: .6875rem; line-height: 1rem; font-weight: 600; padding: .125rem .5rem .125rem .4rem; border-radius: 999px; white-space: nowrap; }
+  .st::before { content: ''; width: 6px; height: 6px; border-radius: 99px; background: currentColor; }
+  .st-agendada { color: hsl(var(--st-agendada)); background: hsl(var(--st-agendada-soft)); }
+  .st-agendada::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+  .st-confirmada { color: hsl(var(--st-confirmada)); background: hsl(var(--st-confirmada-soft)); }
+  .st-em_atendimento { color: hsl(var(--st-atendimento)); background: hsl(var(--st-atendimento-soft)); }
+  .st-em_atendimento::before { animation: pulse 1.6s ease-in-out infinite; }
+  .st-concluida { color: hsl(var(--st-concluida)); background: hsl(var(--st-concluida-soft)); }
+  .st-cancelada { color: hsl(var(--st-cancelada)); background: hsl(var(--st-cancelada-soft)); }
+  .st-faltou { color: hsl(var(--st-faltou)); background: hsl(var(--st-faltou-soft)); }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  /* Eventos da agenda */
+  .ev { position: absolute; left: 3px; right: 3px; border-radius: 6px; padding: 3px 6px; overflow: hidden; border-left: 3px solid; font-size: .6875rem; line-height: .95rem; text-align: left; cursor: pointer; }
+  .ev:hover { filter: brightness(0.97); box-shadow: var(--shadow-sm); }
+  .ev-agendada { background: hsl(var(--st-agendada-soft)); border-color: hsl(var(--st-agendada)); color: hsl(var(--foreground)); }
+  .ev-confirmada { background: hsl(var(--st-confirmada-soft)); border-color: hsl(var(--st-confirmada)); color: hsl(var(--foreground)); }
+  .ev-em_atendimento { background: hsl(var(--st-atendimento-soft)); border-color: hsl(var(--st-atendimento)); color: hsl(var(--foreground)); }
+  .ev-concluida { background: hsl(var(--st-concluida-soft)); border-color: hsl(var(--st-concluida)); color: hsl(var(--foreground)); }
+  .ev-cancelada { background: hsl(var(--st-cancelada-soft)); border-color: hsl(var(--st-cancelada)); color: hsl(var(--muted-foreground)); text-decoration: line-through; }
+  .ev-faltou { background: hsl(var(--st-faltou-soft)); border-color: hsl(var(--st-faltou)); color: hsl(var(--foreground)); }
+
+  .grid-hours { background-image: linear-gradient(to bottom, hsl(var(--border)) 1px, transparent 1px); background-size: 100% 48px; }
+
+  /* Sidebar mobile */
+  @media (max-width: 1023px) {
+    #sidebar { transform: translateX(-100%); transition: transform 220ms cubic-bezier(0.25, 1, 0.5, 1); }
+    body.nav-open #sidebar { transform: none; }
+    body.nav-open { overflow: hidden; }
+  }
+  .nav-item[aria-current="page"] { background: hsl(var(--surface)); color: hsl(var(--foreground)); box-shadow: var(--shadow-xs), inset 0 0 0 1px hsl(var(--border)); }
+  .nav-item[aria-current="page"] svg { color: hsl(var(--primary)); }
+
+  .tab[aria-selected="true"] { color: hsl(var(--foreground)); box-shadow: inset 0 -2px 0 hsl(var(--primary)); }
+  .seg [aria-pressed="true"] { background: hsl(var(--surface)); color: hsl(var(--foreground)); box-shadow: var(--shadow-xs); }
+
+  .clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .view { animation: fadeUp 200ms cubic-bezier(0.25, 1, 0.5, 1); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .login-art { background:
+      radial-gradient(1200px 500px at 10% 110%, hsl(174 60% 40% / .55), transparent 60%),
+      radial-gradient(700px 400px at 100% 0%, hsl(232 50% 50% / .35), transparent 60%),
+      hsl(180 45% 12%); }
+  .login-art .dots { background-image: radial-gradient(hsl(0 0% 100% / .09) 1px, transparent 1px); background-size: 18px 18px; }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body class="antialiased">
+
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-surface focus:px-3 focus:py-2 focus:rounded focus:shadow-md">Pular para o conteúdo</a>
+
+<!-- =========================================================== LOGIN -->
+<section id="view-login" class="min-h-screen grid lg:grid-cols-[1.05fr_1fr]" hidden>
+  <div class="login-art relative hidden lg:flex flex-col justify-between p-10 text-white overflow-hidden">
+    <div class="dots absolute inset-0" aria-hidden="true"></div>
+    <div class="relative flex items-center gap-2.5">
+      <div class="h-9 w-9 rounded-lg bg-white/10 ring-1 ring-white/20 grid place-items-center">
+        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="9" opacity=".35"/></svg>
+      </div>
+      <span class="text-lg font-bold tracking-tight">ClinNext</span>
+    </div>
+    <div class="relative max-w-md">
+      <p class="text-2xs font-semibold uppercase tracking-[0.14em] text-white/70">Gestão clínica, sem atrito</p>
+      <h1 class="mt-3 text-4xl font-bold leading-tight">Menos tempo no sistema.<br>Mais tempo com o paciente.</h1>
+      <p class="mt-4 text-md text-white/80">Agenda, prontuário, evoluções e financeiro num só lugar, com registros imutáveis e conformidade com a LGPD.</p>
+      <ul class="mt-8 grid gap-3 text-sm text-white/85">
+        <li class="flex items-center gap-2.5"><span class="grid h-6 w-6 place-items-center rounded-md bg-white/10"><i data-lucide="calendar-check" class="h-3.5 w-3.5"></i></span>Da agenda para a evolução em um clique</li>
+        <li class="flex items-center gap-2.5"><span class="grid h-6 w-6 place-items-center rounded-md bg-white/10"><i data-lucide="lock" class="h-3.5 w-3.5"></i></span>Evoluções finalizadas são imutáveis e auditadas</li>
+        <li class="flex items-center gap-2.5"><span class="grid h-6 w-6 place-items-center rounded-md bg-white/10"><i data-lucide="file-text" class="h-3.5 w-3.5"></i></span>Relatórios em PDF prontos para enviar à família</li>
+      </ul>
+    </div>
+    <p class="relative text-xs text-white/60">© 2026 ClinNext · Dados criptografados em trânsito e em repouso</p>
+  </div>
+
+  <div class="flex items-center justify-center p-6 sm:p-10">
+    <div class="w-full max-w-sm">
+      <div class="lg:hidden mb-8 flex items-center gap-2.5">
+        <div class="h-9 w-9 rounded-lg bg-primary text-primary-foreground grid place-items-center">
+          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+        </div>
+        <span class="text-lg font-bold tracking-tight">ClinNext</span>
+      </div>
+      <h2 class="text-2xl font-bold">Entrar</h2>
+      <p class="mt-1 text-muted-foreground">Acesse a conta da sua clínica.</p>
+      <form id="login-form" class="mt-8 grid gap-4" novalidate>
+        <div class="grid gap-1.5">
+          <label for="login-email" class="text-sm font-medium">E-mail</label>
+          <input id="login-email" type="email" autocomplete="off" placeholder="voce@clinica.com.br" class="h-10 w-full rounded-md border border-input bg-surface px-3 text-sm placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-ring/25">
+        </div>
+        <div class="grid gap-1.5">
+          <div class="flex items-center justify-between">
+            <label for="login-senha" class="text-sm font-medium">Senha</label>
+            <a href="#login" class="text-xs font-medium text-primary hover:underline">Esqueci minha senha</a>
+          </div>
+          <div class="relative">
+            <input id="login-senha" type="password" autocomplete="off" placeholder="Sua senha" class="h-10 w-full rounded-md border border-input bg-surface px-3 pr-10 text-sm placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-ring/25">
+            <button type="button" id="toggle-pw" class="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded text-subtle hover:text-foreground" aria-label="Mostrar senha"><i data-lucide="eye" class="h-4 w-4"></i></button>
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-sm text-muted-foreground select-none">
+          <input type="checkbox" class="h-4 w-4 rounded border-input accent-[hsl(var(--primary))]"> Manter conectado neste dispositivo
+        </label>
+        <button type="submit" class="mt-2 h-10 rounded-md bg-primary text-primary-foreground font-semibold hover:bg-primary-hover active:translate-y-px transition shadow-xs">Entrar</button>
+        <p class="text-center text-xs text-subtle">Mockup: qualquer valor entra. Nenhum dado é enviado.</p>
+      </form>
+      <div class="mt-10 flex items-start gap-2.5 rounded-lg border bg-surface-2 p-3 text-xs text-muted-foreground">
+        <i data-lucide="shield-check" class="mt-0.5 h-4 w-4 shrink-0 text-primary"></i>
+        <p>Ao entrar você concorda com os <a href="#login" class="font-medium text-foreground underline underline-offset-2">Termos</a> e a <a href="#login" class="font-medium text-foreground underline underline-offset-2">Política de Privacidade</a> (LGPD).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================== SHELL -->
+<div id="shell" class="min-h-screen">
+  <div id="overlay" class="fixed inset-0 z-30 bg-overlay/50 backdrop-blur-[2px] lg:hidden" hidden></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r bg-sidebar" aria-label="Menu principal">
+    <div class="flex h-14 items-center gap-2.5 px-4">
+      <div class="h-8 w-8 rounded-lg bg-primary text-primary-foreground grid place-items-center shadow-xs">
+        <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+      </div>
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-sm font-bold leading-tight">Espaço Ressoar</p>
+        <p class="truncate text-2xs text-subtle">Fonoaudiologia · Plano Pro</p>
+      </div>
+      <button class="lg:hidden grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-surface-3" data-close-nav aria-label="Fechar menu"><i data-lucide="x" class="h-4 w-4"></i></button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto px-3 pb-4 pt-2 text-sm">
+      <ul class="grid gap-0.5">
+        <li><a class="nav-item flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-surface-3 hover:text-foreground" href="#dashboard"><i data-lucide="layout-grid" class="h-4 w-4"></i>Início</a></li>
+        <li><a class="nav-item flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-surface-3 hover:text-foreground" href="#agenda"><i data-lucide="calendar" class="h-4 w-4"></i>Agenda<span class="ml-auto rounded bg-surface-3 px-1.5 text-2xs font-semibold tabular text-muted-foreground">14</span></a></li>
+        <li><a class="nav-item flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-surface-3 hover:text-foreground" href="#pacientes" data-also="paciente"><i data-lucide="users" class="h-4 w-4"></i>Pacientes</a></li>
+        <li><a class="nav-item flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-surface-3 hover:text-foreground" href="#prontuarios"><i data-lucide="folder-heart" class="h-4 w-4"></i>Prontuários</a></li>
+      </ul>
+      <p class="mt-5 mb-1 px-2.5 text-2xs font-semibold uppercase tracking-[0.08em] text-subtle">Clínico</p>
+      <ul class="grid gap-0.5">
+        <li><a class="nav-item flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-surface-3 hover:text-foreground" href="#frequencia"><i data-lucide="clipboard-check" class="h-4 w-4"></i>Frequência</a></li>
+        <li><a class="nav-item flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-surface-3 hover:text-foreground" href="#modelos"><i data-lucide="file-pen-line" class="h-4 w-4"></i>Modelos de evolução</a></li>
+        <li><a class="nav-item flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-surface-3 hover:text-foreground" href="#relatorios"><i data-lucide="file-text" class="h-4 w-4"></i>Relatórios</a></li>
+      </ul>
+      <p class="mt-5 mb-1 px-2.5 text-2xs font-semibold uppercase tracking-[0.08em] text-subtle">Financeiro</p>
+      <ul class="grid gap-0.5">
+        <li><a class="nav-item flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-surface-3 hover:text-foreground" href="#mensalidades"><i data-lucide="wallet" class="h-4 w-4"></i>Mensalidades<span class="ml-auto rounded bg-warning-soft px-1.5 text-2xs font-semibold tabular text-warning">5</span></a></li>
+        <li><a class="nav-item flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-surface-3 hover:text-foreground" href="#pacotes"><i data-lucide="package" class="h-4 w-4"></i>Pacotes</a></li>
+      </ul>
+      <p class="mt-5 mb-1 px-2.5 text-2xs font-semibold uppercase tracking-[0.08em] text-subtle">Administração</p>
+      <ul class="grid gap-0.5">
+        <li><a class="nav-item flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-surface-3 hover:text-foreground" href="#salas"><i data-lucide="door-open" class="h-4 w-4"></i>Salas e serviços</a></li>
+        <li><a class="nav-item flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-surface-3 hover:text-foreground" href="#usuarios"><i data-lucide="user-cog" class="h-4 w-4"></i>Usuários</a></li>
+        <li><a class="nav-item flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-surface-3 hover:text-foreground" href="#lgpd"><i data-lucide="shield-check" class="h-4 w-4"></i>LGPD</a></li>
+        <li><a class="nav-item flex items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-surface-3 hover:text-foreground" href="#configuracoes"><i data-lucide="settings" class="h-4 w-4"></i>Configurações</a></li>
+      </ul>
+    </nav>
+
+    <div class="border-t p-3">
+      <div class="flex items-center gap-2.5 rounded-md p-1.5">
+        <div class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent-soft-foreground">HM</div>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-semibold leading-tight">Dra. Helena Moraes</p>
+          <p class="truncate text-2xs text-subtle">Fonoaudióloga · Admin</p>
+        </div>
+        <a href="#login" class="grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-surface-3 hover:text-foreground" aria-label="Sair"><i data-lucide="log-out" class="h-4 w-4"></i></a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main column -->
+  <div class="lg:pl-[248px] min-w-0">
+    <header class="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/70 md:px-6">
+      <button id="open-nav" class="lg:hidden -ml-1 grid h-9 w-9 place-items-center rounded-md text-muted-foreground hover:bg-surface-3" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false"><i data-lucide="menu" class="h-5 w-5"></i></button>
+      <nav aria-label="Trilha" class="min-w-0 flex items-center gap-1.5 text-sm">
+        <span class="hidden sm:inline text-subtle">Espaço Ressoar</span>
+        <i data-lucide="chevron-right" class="hidden sm:block h-3.5 w-3.5 text-subtle"></i>
+        <span id="crumb" class="truncate font-semibold">Início</span>
+      </nav>
+      <div class="ml-auto flex items-center gap-1.5">
+        <button class="hidden md:flex h-9 w-64 items-center gap-2 rounded-md border bg-surface px-2.5 text-sm text-subtle shadow-xs hover:border-border-strong" aria-label="Buscar (Ctrl+K)">
+          <i data-lucide="search" class="h-4 w-4 shrink-0"></i><span class="truncate">Buscar paciente, sessão…</span>
+          <kbd class="ml-auto whitespace-nowrap rounded border bg-surface-2 px-1.5 text-2xs font-medium text-muted-foreground">Ctrl K</kbd>
+        </button>
+        <button class="md:hidden grid h-9 w-9 place-items-center rounded-md text-muted-foreground hover:bg-surface-3" aria-label="Buscar"><i data-lucide="search" class="h-[18px] w-[18px]"></i></button>
+        <button id="theme-toggle" class="grid h-9 w-9 place-items-center rounded-md text-muted-foreground hover:bg-surface-3 hover:text-foreground" aria-label="Alternar tema">
+          <span data-icon-sun hidden><i data-lucide="sun" class="h-[18px] w-[18px]"></i></span>
+          <span data-icon-moon><i data-lucide="moon" class="h-[18px] w-[18px]"></i></span>
+        </button>
+        <button class="relative grid h-9 w-9 place-items-center rounded-md text-muted-foreground hover:bg-surface-3 hover:text-foreground" aria-label="Notificações (3 novas)">
+          <i data-lucide="bell" class="h-[18px] w-[18px]"></i>
+          <span class="absolute right-2 top-2 h-2 w-2 rounded-full bg-danger ring-2 ring-background"></span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1" class="mx-auto w-full max-w-[1320px] px-4 py-6 md:px-6 lg:px-8 lg:py-8 focus:outline-none">
+
+      <!-- ===================================================== DASHBOARD -->
+      <section id="view-dashboard" class="view" data-title="Início">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p class="text-sm text-subtle">Terça-feira, 8 de dezembro</p>
+            <h1 class="mt-0.5 text-xl md:text-2xl font-bold">Boa tarde, Helena</h1>
+          </div>
+          <div class="flex gap-2">
+            <a href="#agenda" class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md border bg-surface px-3 text-sm font-semibold shadow-xs hover:bg-surface-2"><i data-lucide="calendar" class="h-4 w-4"></i>Ver agenda</a>
+            <button data-open-modal class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary-hover"><i data-lucide="plus" class="h-4 w-4"></i>Nova evolução</button>
+          </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 md:gap-4">
+          <article class="rounded-lg border bg-surface p-4 shadow-xs">
+            <div class="flex items-center justify-between text-sm text-muted-foreground"><span>Atendimentos hoje</span><i data-lucide="calendar-check" class="h-4 w-4 text-subtle"></i></div>
+            <p class="mt-2 text-2xl sm:text-3xl font-bold tabular whitespace-nowrap">14</p>
+            <div class="mt-3 flex h-1.5 overflow-hidden rounded-full bg-surface-3" role="img" aria-label="6 concluídos, 1 falta, 1 em atendimento, 6 restantes">
+              <span class="bg-[hsl(var(--st-concluida))]" style="width:42.8%"></span>
+              <span class="ml-[2px] bg-[hsl(var(--st-faltou))]" style="width:7.1%"></span>
+              <span class="ml-[2px] bg-[hsl(var(--st-atendimento))]" style="width:7.1%"></span>
+            </div>
+            <p class="mt-2 text-xs text-subtle tabular">6 concluídos · 1 falta · 6 a seguir</p>
+          </article>
+          <article class="rounded-lg border bg-surface p-4 shadow-xs">
+            <div class="flex items-center justify-between text-sm text-muted-foreground"><span>Taxa de presença</span><i data-lucide="user-check" class="h-4 w-4 text-subtle"></i></div>
+            <p class="mt-2 text-2xl sm:text-3xl font-bold tabular whitespace-nowrap">92<span class="text-base sm:text-xl text-muted-foreground">%</span></p>
+            <p class="mt-3 inline-flex items-center gap-1 rounded bg-success-soft px-1.5 py-0.5 text-xs font-semibold text-success tabular"><i data-lucide="trending-up" class="h-3.5 w-3.5"></i>+3 p.p.</p>
+            <span class="ml-1 text-xs text-subtle">vs. novembro</span>
+          </article>
+          <article class="rounded-lg border bg-surface p-4 shadow-xs">
+            <div class="flex items-center justify-between text-sm text-muted-foreground"><span>Receita de dezembro</span><i data-lucide="banknote" class="h-4 w-4 text-subtle"></i></div>
+            <p class="mt-2 text-2xl sm:text-3xl font-bold tabular whitespace-nowrap"><span class="text-base sm:text-xl text-muted-foreground">R$</span> 18,4<span class="text-base sm:text-xl text-muted-foreground"> mil</span></p>
+            <p class="mt-3 inline-flex items-center gap-1 rounded bg-success-soft px-1.5 py-0.5 text-xs font-semibold text-success tabular"><i data-lucide="trending-up" class="h-3.5 w-3.5"></i>+12%</p>
+            <span class="ml-1 text-xs text-subtle">no mesmo período</span>
+          </article>
+          <article class="rounded-lg border bg-surface p-4 shadow-xs">
+            <div class="flex items-center justify-between text-sm text-muted-foreground"><span>A receber</span><i data-lucide="wallet" class="h-4 w-4 text-subtle"></i></div>
+            <p class="mt-2 text-2xl sm:text-3xl font-bold tabular whitespace-nowrap"><span class="text-base sm:text-xl text-muted-foreground">R$</span> 6.180</p>
+            <a href="#mensalidades" class="mt-3 inline-flex items-center gap-1 rounded bg-warning-soft px-1.5 py-0.5 text-xs font-semibold text-warning hover:underline"><i data-lucide="alert-triangle" class="h-3.5 w-3.5"></i>5 mensalidades vencidas</a>
+          </article>
+        </div>
+
+        <div class="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <!-- Agenda do dia -->
+          <section class="rounded-lg border bg-surface shadow-xs min-w-0" aria-labelledby="today-title">
+            <header class="flex items-center justify-between gap-3 border-b px-4 py-3">
+              <div>
+                <h2 id="today-title" class="text-lg font-semibold">Agenda de hoje</h2>
+                <p class="text-xs text-subtle">Atualizado agora · 14:20</p>
+              </div>
+              <div class="seg hidden sm:flex rounded-md bg-surface-2 p-0.5 text-xs font-medium text-muted-foreground" role="group" aria-label="Filtrar profissional">
+                <button class="rounded px-2.5 py-1" aria-pressed="true">Todos</button>
+                <button class="rounded px-2.5 py-1" aria-pressed="false">Minha agenda</button>
+              </div>
+            </header>
+            <ol id="today-list" class="divide-y"></ol>
+          </section>
+
+          <div class="grid gap-4 content-start min-w-0">
+            <!-- Receita -->
+            <section class="rounded-lg border bg-surface p-4 shadow-xs" aria-labelledby="rev-title">
+              <div class="flex items-start justify-between">
+                <div>
+                  <h2 id="rev-title" class="text-lg font-semibold">Receita recebida</h2>
+                  <p class="text-xs text-subtle">Últimos 6 meses · R$ mil</p>
+                </div>
+                <a href="#mensalidades" class="text-xs font-semibold text-primary hover:underline">Financeiro</a>
+              </div>
+              <div id="rev-chart" class="relative mt-3"></div>
+              <table class="sr-only"><caption>Receita recebida por mês</caption><tbody id="rev-table"></tbody></table>
+            </section>
+
+            <!-- Pendências -->
+            <section class="rounded-lg border bg-surface shadow-xs" aria-labelledby="pend-title">
+              <h2 id="pend-title" class="border-b px-4 py-3 text-lg font-semibold">Pendências</h2>
+              <ul class="divide-y text-sm">
+                <li><a href="#paciente" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-2"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-accent-soft text-accent-soft-foreground"><i data-lucide="file-pen-line" class="h-4 w-4"></i></span><span class="min-w-0 flex-1"><span class="block font-medium">3 evoluções em rascunho</span><span class="block text-xs text-subtle">Finalize para tornar imutável</span></span><i data-lucide="chevron-right" class="h-4 w-4 text-subtle"></i></a></li>
+                <li><a href="#mensalidades" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-2"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-warning-soft text-warning"><i data-lucide="receipt" class="h-4 w-4"></i></span><span class="min-w-0 flex-1"><span class="block font-medium">5 mensalidades vencidas</span><span class="block text-xs text-subtle tabular">R$ 2.950 há mais de 7 dias</span></span><i data-lucide="chevron-right" class="h-4 w-4 text-subtle"></i></a></li>
+                <li><a href="#pacotes" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-2"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-info-soft text-info"><i data-lucide="package" class="h-4 w-4"></i></span><span class="min-w-0 flex-1"><span class="block font-medium">2 pacotes terminando</span><span class="block text-xs text-subtle">Restam 1 ou 2 sessões</span></span><i data-lucide="chevron-right" class="h-4 w-4 text-subtle"></i></a></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+
+        <!-- Pacientes recentes -->
+        <section class="mt-4 rounded-lg border bg-surface shadow-xs" aria-labelledby="recent-title">
+          <header class="flex items-center justify-between border-b px-4 py-3">
+            <h2 id="recent-title" class="text-lg font-semibold">Pacientes recentes</h2>
+            <a href="#pacientes" class="text-xs font-semibold text-primary hover:underline">Ver todos</a>
+          </header>
+          <div id="recent-patients" class="grid sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0"></div>
+        </section>
+      </section>
+
+      <!-- ===================================================== AGENDA -->
+      <section id="view-agenda" class="view" data-title="Agenda" hidden>
+        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold">Agenda</h1>
+            <p class="text-sm text-subtle">7 – 12 de dezembro de 2026</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center rounded-md border bg-surface shadow-xs">
+              <button class="grid h-9 w-9 place-items-center rounded-l-md hover:bg-surface-2" aria-label="Semana anterior"><i data-lucide="chevron-left" class="h-4 w-4"></i></button>
+              <button class="h-9 border-x px-3 text-sm font-semibold hover:bg-surface-2">Hoje</button>
+              <button class="grid h-9 w-9 place-items-center rounded-r-md hover:bg-surface-2" aria-label="Próxima semana"><i data-lucide="chevron-right" class="h-4 w-4"></i></button>
+            </div>
+            <div class="seg flex rounded-md bg-surface-3 p-0.5 text-sm font-medium text-muted-foreground" role="group" aria-label="Visualização">
+              <button class="rounded px-3 py-1.5" aria-pressed="false">Dia</button>
+              <button class="rounded px-3 py-1.5" aria-pressed="true">Semana</button>
+              <button class="rounded px-3 py-1.5" aria-pressed="false">Mês</button>
+            </div>
+            <label class="sr-only" for="prof-filter">Profissional</label>
+            <select id="prof-filter" class="h-9 rounded-md border border-input bg-surface px-2.5 text-sm shadow-xs focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-ring/25">
+              <option>Todos os profissionais</option><option>Dra. Helena Moraes</option><option>Rafael Antunes</option><option>Camila Duarte</option>
+            </select>
+            <button class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary-hover"><i data-lucide="plus" class="h-4 w-4"></i>Agendar</button>
+          </div>
+        </div>
+
+        <!-- Legenda de status -->
+        <ul class="mt-4 flex flex-wrap gap-2" aria-label="Legenda de status">
+          <li class="st st-agendada">Agendada</li><li class="st st-confirmada">Confirmada</li><li class="st st-em_atendimento">Em atendimento</li>
+          <li class="st st-concluida">Concluída</li><li class="st st-faltou">Faltou</li><li class="st st-cancelada">Cancelada</li>
+        </ul>
+
+        <!-- Semana (md+) -->
+        <div class="mt-4 hidden md:block rounded-lg border bg-surface shadow-xs overflow-hidden">
+          <div id="week-head" class="grid grid-cols-[56px_repeat(6,minmax(0,1fr))] border-b bg-surface-2/60"></div>
+          <div class="max-h-[640px] overflow-y-auto">
+            <div class="relative grid grid-cols-[56px_repeat(6,minmax(0,1fr))]">
+              <div id="hour-col" class="relative"></div>
+              <div id="week-cols" class="contents"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dia (mobile) -->
+        <div class="mt-4 md:hidden">
+          <div id="day-chips" class="grid grid-cols-6 gap-1.5" role="tablist" aria-label="Dia da semana"></div>
+          <ol id="day-list" class="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2"></ol>
+        </div>
+      </section>
+
+      <!-- ===================================================== PACIENTES -->
+      <section id="view-pacientes" class="view" data-title="Pacientes" hidden>
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold">Pacientes</h1>
+            <p class="text-sm text-subtle tabular">128 ativos · 14 inativos</p>
+          </div>
+          <div class="flex gap-2">
+            <button class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md border bg-surface px-3 text-sm font-semibold shadow-xs hover:bg-surface-2"><i data-lucide="download" class="h-4 w-4"></i><span class="hidden sm:inline">Exportar</span></button>
+            <button class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary-hover"><i data-lucide="user-plus" class="h-4 w-4"></i>Novo paciente</button>
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-col gap-2 md:flex-row md:items-center">
+          <div class="relative md:w-80">
+            <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-subtle"></i>
+            <label for="pt-search" class="sr-only">Buscar pacientes</label>
+            <input id="pt-search" type="search" placeholder="Buscar por nome, responsável ou telefone" class="h-9 w-full rounded-md border border-input bg-surface pl-8 pr-3 text-sm shadow-xs placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-ring/25">
+          </div>
+          <div class="seg flex w-max rounded-md bg-surface-3 p-0.5 text-sm font-medium text-muted-foreground" role="group" aria-label="Situação">
+            <button class="rounded px-3 py-1" aria-pressed="true" data-filter="ativo">Ativos</button>
+            <button class="rounded px-3 py-1" aria-pressed="false" data-filter="inativo">Inativos</button>
+            <button class="rounded px-3 py-1" aria-pressed="false" data-filter="todos">Todos</button>
+          </div>
+          <button class="inline-flex h-9 w-max items-center gap-1.5 rounded-md border border-dashed border-border-strong px-2.5 text-sm text-muted-foreground hover:bg-surface-2"><i data-lucide="plus-circle" class="h-4 w-4"></i>Profissional</button>
+        </div>
+
+        <!-- Tabela (md+) -->
+        <div class="mt-4 hidden md:block rounded-lg border bg-surface shadow-xs overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-surface-2/70 text-left text-xs font-semibold text-muted-foreground">
+              <tr class="border-b">
+                <th class="px-4 py-2.5 font-semibold">Paciente</th>
+                <th class="px-4 py-2.5 font-semibold">Responsável</th>
+                <th class="px-4 py-2.5 font-semibold hidden lg:table-cell">Profissional</th>
+                <th class="px-4 py-2.5 font-semibold">Próxima sessão</th>
+                <th class="px-4 py-2.5 font-semibold hidden xl:table-cell">Pacote</th>
+                <th class="px-4 py-2.5 font-semibold">Financeiro</th>
+                <th class="px-2 py-2.5"><span class="sr-only">Ações</span></th>
+              </tr>
+            </thead>
+            <tbody id="pt-tbody" class="divide-y"></tbody>
+          </table>
+          <div class="flex items-center justify-between border-t px-4 py-2.5 text-xs text-subtle">
+            <span class="tabular" id="pt-count"></span>
+            <div class="flex gap-1"><button class="rounded border px-2 py-1 hover:bg-surface-2" disabled>Anterior</button><button class="rounded border px-2 py-1 hover:bg-surface-2">Próxima</button></div>
+          </div>
+        </div>
+        <!-- Cards (mobile) -->
+        <ul id="pt-cards" class="mt-4 grid gap-2 md:hidden"></ul>
+        <div id="pt-empty" hidden></div>
+      </section>
+
+      <!-- ===================================================== PACIENTE (detalhe) -->
+      <section id="view-paciente" class="view" data-title="Lucas Ferraz Almeida" hidden>
+        <a href="#pacientes" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><i data-lucide="arrow-left" class="h-4 w-4"></i>Pacientes</a>
+
+        <div class="mt-3 rounded-lg border bg-surface shadow-xs">
+          <div class="flex flex-col gap-4 p-4 md:flex-row md:items-center md:p-5">
+            <div class="flex min-w-0 items-center gap-4">
+              <div class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-primary-soft text-lg font-bold text-primary-soft-foreground">LF</div>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h1 class="text-xl md:text-2xl font-bold">Lucas Ferraz Almeida</h1>
+                  <span class="rounded-full bg-success-soft px-2 py-0.5 text-2xs font-semibold text-success">Ativo</span>
+                </div>
+                <p class="mt-0.5 text-sm text-muted-foreground">7 anos · Prontuário #0482 · Desde mar/2025</p>
+                <div class="mt-2 flex flex-wrap gap-1.5 text-xs">
+                  <span class="rounded border bg-surface-2 px-1.5 py-0.5 text-muted-foreground">Transtorno fonológico</span>
+                  <span class="rounded border bg-surface-2 px-1.5 py-0.5 text-muted-foreground">Particular</span>
+                  <span class="inline-flex items-center gap-1 rounded border border-warning/30 bg-warning-soft px-1.5 py-0.5 font-medium text-warning"><i data-lucide="alert-circle" class="h-3 w-3"></i>Alergia: látex</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 md:ml-auto">
+              <button class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md border bg-surface px-3 text-sm font-semibold shadow-xs hover:bg-surface-2"><i data-lucide="file-down" class="h-4 w-4"></i>PDF</button>
+              <button class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md border bg-surface px-3 text-sm font-semibold shadow-xs hover:bg-surface-2"><i data-lucide="calendar-plus" class="h-4 w-4"></i>Agendar</button>
+              <button data-open-modal class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary-hover"><i data-lucide="plus" class="h-4 w-4"></i>Nova evolução</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 border-t text-sm sm:grid-cols-4 [&>div]:px-4 [&>div]:py-3 md:[&>div]:px-5">
+            <div class="border-r"><p class="text-xs text-subtle">Responsável</p><p class="truncate font-medium">Mariana Ferraz (mãe)</p></div>
+            <div class="sm:border-r"><p class="text-xs text-subtle">Contato</p><p class="truncate font-medium tabular">(11) 98412-0067</p></div>
+            <div class="border-r border-t sm:border-t-0"><p class="text-xs text-subtle">Profissional</p><p class="truncate font-medium">Dra. Helena Moraes</p></div>
+            <div class="border-t sm:border-t-0"><p class="text-xs text-subtle">Próxima sessão</p><p class="truncate font-medium tabular">Ter, 15/12 · 08:00</p></div>
+          </div>
+        </div>
+
+        <div class="mt-4 border-b overflow-x-auto" role="tablist" aria-label="Seções do paciente">
+          <div class="flex gap-5 text-sm font-medium text-muted-foreground">
+            <button class="tab whitespace-nowrap py-2.5 hover:text-foreground" role="tab" aria-selected="true" data-tab="evolucoes">Evoluções <span class="ml-1 rounded bg-surface-3 px-1.5 text-2xs tabular">14</span></button>
+            <button class="tab whitespace-nowrap py-2.5 hover:text-foreground" role="tab" aria-selected="false" data-tab="agendamentos">Agendamentos</button>
+            <button class="tab whitespace-nowrap py-2.5 hover:text-foreground" role="tab" aria-selected="false" data-tab="financeiro">Financeiro</button>
+            <button class="tab whitespace-nowrap py-2.5 hover:text-foreground" role="tab" aria-selected="false" data-tab="documentos">Documentos</button>
+          </div>
+        </div>
+
+        <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div class="min-w-0">
+            <div id="tab-evolucoes" role="tabpanel">
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div class="relative flex-1">
+                  <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-subtle"></i>
+                  <label for="ev-search" class="sr-only">Buscar nas evoluções</label>
+                  <input id="ev-search" type="search" placeholder="Buscar nas evoluções" class="h-9 w-full rounded-md border border-input bg-surface pl-8 pr-3 text-sm placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-ring/25">
+                </div>
+                <label class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md border bg-surface px-3 text-sm text-muted-foreground select-none">
+                  <input id="only-final" type="checkbox" class="h-4 w-4 accent-[hsl(var(--primary))]"> Só finalizadas
+                </label>
+              </div>
+              <ol id="timeline" class="relative mt-5"></ol>
+            </div>
+            <div id="tab-other" role="tabpanel" hidden></div>
+          </div>
+
+          <aside class="grid gap-4 content-start">
+            <section class="rounded-lg border bg-surface p-4 shadow-xs">
+              <h2 class="text-sm font-semibold">Resumo clínico</h2>
+              <dl class="mt-3 grid gap-3 text-sm">
+                <div><dt class="text-xs text-subtle">Queixa principal</dt><dd>Trocas na fala (/r/ → /l/) e dificuldade em consciência fonológica.</dd></div>
+                <div><dt class="text-xs text-subtle">Hipótese diagnóstica</dt><dd>Transtorno fonológico</dd></div>
+                <div><dt class="text-xs text-subtle">Objetivo atual</dt><dd>Estabilizar /r/ em onset simples em fala espontânea.</dd></div>
+              </dl>
+            </section>
+            <section class="rounded-lg border bg-surface p-4 shadow-xs">
+              <div class="flex items-center justify-between"><h2 class="text-sm font-semibold">Pacote atual</h2><span class="text-xs text-subtle">10 sessões</span></div>
+              <p class="mt-2 text-2xl font-bold tabular">7<span class="text-base font-medium text-subtle"> / 10 usadas</span></p>
+              <div class="mt-2 h-2 rounded-full bg-surface-3" role="progressbar" aria-valuenow="7" aria-valuemin="0" aria-valuemax="10" aria-label="Sessões usadas do pacote"><div class="h-2 rounded-full bg-primary" style="width:70%"></div></div>
+              <p class="mt-2 text-xs text-subtle">Vence em 12/01/2027 · Pago</p>
+            </section>
+            <section class="rounded-lg border bg-surface p-4 shadow-xs">
+              <div class="flex items-center justify-between"><h2 class="text-sm font-semibold">Frequência (90 dias)</h2><span class="text-sm font-bold text-success tabular">92%</span></div>
+              <div class="mt-3 flex flex-wrap gap-1" role="img" aria-label="12 presenças e 1 falta nas últimas 13 sessões">
+                <span class="h-4 w-4 rounded-sm bg-[hsl(var(--st-concluida))]"></span><span class="h-4 w-4 rounded-sm bg-[hsl(var(--st-concluida))]"></span><span class="h-4 w-4 rounded-sm bg-[hsl(var(--st-concluida))]"></span><span class="h-4 w-4 rounded-sm bg-[hsl(var(--st-concluida))]"></span><span class="h-4 w-4 rounded-sm bg-[hsl(var(--st-concluida))]"></span><span class="h-4 w-4 rounded-sm bg-[hsl(var(--st-concluida))]"></span><span class="h-4 w-4 rounded-sm bg-[hsl(var(--st-concluida))]"></span><span class="h-4 w-4 rounded-sm bg-[hsl(var(--st-concluida))]"></span><span class="h-4 w-4 rounded-sm bg-[hsl(var(--st-concluida))]"></span><span class="h-4 w-4 rounded-sm bg-[hsl(var(--st-faltou))]"></span><span class="h-4 w-4 rounded-sm bg-[hsl(var(--st-concluida))]"></span><span class="h-4 w-4 rounded-sm bg-[hsl(var(--st-concluida))]"></span><span class="h-4 w-4 rounded-sm bg-[hsl(var(--st-concluida))]"></span>
+              </div>
+              <p class="mt-2 text-xs text-subtle">12 presenças · 1 falta (17/11)</p>
+            </section>
+            <section class="rounded-lg border border-dashed bg-surface-2/50 p-4 text-xs text-muted-foreground">
+              <p class="flex items-center gap-1.5 font-semibold text-foreground"><i data-lucide="shield-check" class="h-3.5 w-3.5 text-primary"></i>LGPD</p>
+              <p class="mt-1">Consentimento assinado em 14/03/2025. Acessos a este prontuário são registrados.</p>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ===================================================== GENÉRICO / EMPTY -->
+      <section id="view-empty" class="view" data-title="" hidden>
+        <h1 id="empty-title" class="text-xl md:text-2xl font-bold"></h1>
+        <div class="mt-6 grid place-items-center rounded-lg border border-dashed bg-surface px-6 py-16 text-center">
+          <div class="grid h-12 w-12 place-items-center rounded-xl bg-primary-soft text-primary"><i data-lucide="layout-template" class="h-6 w-6"></i></div>
+          <h2 class="mt-4 text-lg font-semibold">Tela fora do escopo deste mockup</h2>
+          <p class="mt-1 max-w-sm text-sm text-muted-foreground">Este é o padrão de <em>empty state</em>: ícone em fundo suave, título curto, uma frase de contexto e uma ação principal.</p>
+          <a href="#dashboard" class="mt-5 inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Voltar ao início</a>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- =========================================================== MODAL Nova evolução -->
+<div id="modal" class="fixed inset-0 z-50 grid items-end sm:place-items-center sm:p-4" hidden>
+  <div class="absolute inset-0 bg-overlay/50 backdrop-blur-[2px]" data-close-modal></div>
+  <div role="dialog" aria-modal="true" aria-labelledby="modal-title" class="relative w-full max-w-lg rounded-t-xl sm:rounded-xl border bg-surface shadow-lg" style="animation: fadeUp 180ms cubic-bezier(0.25,1,0.5,1)">
+    <div class="flex items-start justify-between gap-4 border-b px-5 py-4">
+      <div>
+        <h2 id="modal-title" class="text-lg font-semibold">Nova evolução</h2>
+        <p class="text-sm text-muted-foreground">Lucas Ferraz Almeida · Sessão de hoje, 08:00</p>
+      </div>
+      <button class="grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-surface-3" data-close-modal aria-label="Fechar"><i data-lucide="x" class="h-4 w-4"></i></button>
+    </div>
+    <fieldset class="grid gap-2 px-5 py-4">
+      <legend class="mb-2 text-sm font-medium">Como deseja começar?</legend>
+      <label class="flex cursor-pointer gap-3 rounded-lg border p-3 hover:bg-surface-2 has-[:checked]:border-primary has-[:checked]:bg-primary-soft/60">
+        <input type="radio" name="start" class="mt-1 accent-[hsl(var(--primary))]" checked>
+        <span><span class="block text-sm font-semibold">Começar em branco</span><span class="block text-xs text-muted-foreground">Somente a data e o vínculo com o agendamento.</span></span>
+      </label>
+      <label class="flex cursor-pointer gap-3 rounded-lg border p-3 hover:bg-surface-2 has-[:checked]:border-primary has-[:checked]:bg-primary-soft/60">
+        <input type="radio" name="start" class="mt-1 accent-[hsl(var(--primary))]">
+        <span><span class="block text-sm font-semibold">Só metadados da última</span><span class="block text-xs text-muted-foreground">Copia humor, comportamento e título. O texto fica vazio.</span></span>
+      </label>
+      <label class="flex cursor-pointer gap-3 rounded-lg border p-3 hover:bg-surface-2 has-[:checked]:border-primary has-[:checked]:bg-primary-soft/60">
+        <input type="radio" name="start" class="mt-1 accent-[hsl(var(--primary))]">
+        <span><span class="block text-sm font-semibold">Usar a última como rascunho</span><span class="block text-xs text-muted-foreground">Texto completo de 01/12. Revise antes de salvar.</span></span>
+      </label>
+    </fieldset>
+    <div class="flex flex-col-reverse gap-2 border-t bg-surface-2/60 px-5 py-3 sm:flex-row sm:justify-end rounded-b-xl">
+      <button class="h-9 rounded-md border bg-surface px-3 text-sm font-semibold hover:bg-surface-2" data-close-modal>Cancelar</button>
+      <button id="modal-confirm" class="h-9 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Abrir editor</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div id="toasts" class="pointer-events-none fixed bottom-4 left-4 right-4 z-[60] grid justify-items-center gap-2 sm:left-auto sm:justify-items-end" aria-live="polite"></div>
+
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const icons = () => { if (window.lucide && lucide.createIcons) lucide.createIcons({ attrs: { 'stroke-width': 1.75, 'aria-hidden': 'true' } }); };
+
+  /* ---------------- Dados fictícios ---------------- */
+  const ST = {
+    agendada: 'Agendada', confirmada: 'Confirmada', em_atendimento: 'Em atendimento',
+    concluida: 'Concluída', cancelada: 'Cancelada', faltou: 'Faltou',
+  };
+  const badge = (s) => `<span class="st st-${s}">${ST[s]}</span>`;
+  const initials = (n) => n.split(' ').filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+  const hue = (n) => [178, 232, 30, 340, 262, 200][n.length % 6];
+  const avatar = (n, size = 'h-8 w-8 text-2xs') =>
+    `<span class="grid ${size} shrink-0 place-items-center rounded-full font-bold" style="background:hsl(${hue(n)} 45% 50% / .14);color:hsl(${hue(n)} 50% var(--av-l, 32%))">${initials(n)}</span>`;
+
+  // d = 0 (seg) .. 5 (sáb); hoje = 1 (ter 08/12)
+  const EVENTS = [
+    { d: 0, s: '08:00', e: '08:50', p: 'Beatriz Coutinho', t: 'Terapia fono', pr: 'Helena', r: 'Sala 1', st: 'concluida' },
+    { d: 0, s: '09:00', e: '09:50', p: 'Miguel Sato', t: 'Avaliação', pr: 'Helena', r: 'Sala 1', st: 'concluida' },
+    { d: 0, s: '10:00', e: '10:50', p: 'Valentina Prado', t: 'Psicoterapia', pr: 'Rafael', r: 'Sala 3', st: 'concluida' },
+    { d: 0, s: '14:00', e: '14:50', p: 'Heitor Campos', t: 'Terapia fono', pr: 'Camila', r: 'Sala 2', st: 'faltou' },
+    { d: 0, s: '15:00', e: '15:50', p: 'Sofia Vasconcelos', t: 'Terapia fono', pr: 'Helena', r: 'Sala 1', st: 'concluida' },
+    { d: 0, s: '17:00', e: '17:50', p: 'Davi Monteiro', t: 'Psicoterapia', pr: 'Rafael', r: 'Sala 3', st: 'concluida' },
+
+    { d: 1, s: '08:00', e: '08:50', p: 'Lucas Ferraz Almeida', t: 'Terapia fono', pr: 'Helena', r: 'Sala 1', st: 'concluida', link: true },
+    { d: 1, s: '08:00', e: '08:50', p: 'Ana Clara Ribeiro', t: 'Psicoterapia', pr: 'Rafael', r: 'Sala 3', st: 'concluida' },
+    { d: 1, s: '09:00', e: '09:50', p: 'Theo Nascimento', t: 'Terapia fono', pr: 'Helena', r: 'Sala 1', st: 'concluida' },
+    { d: 1, s: '10:00', e: '10:50', p: 'Isabela Torres', t: 'Terapia fono', pr: 'Camila', r: 'Sala 2', st: 'faltou' },
+    { d: 1, s: '11:00', e: '11:50', p: 'Gustavo Lemos', t: 'Avaliação', pr: 'Helena', r: 'Sala 1', st: 'concluida' },
+    { d: 1, s: '13:00', e: '13:50', p: 'Laura Bittencourt', t: 'Psicoterapia', pr: 'Rafael', r: 'Sala 3', st: 'concluida' },
+    { d: 1, s: '13:00', e: '13:50', p: 'Pedro Henrique Lins', t: 'Terapia fono', pr: 'Camila', r: 'Sala 2', st: 'concluida' },
+    { d: 1, s: '14:00', e: '14:50', p: 'Beatriz Coutinho', t: 'Terapia fono', pr: 'Helena', r: 'Sala 1', st: 'em_atendimento' },
+    { d: 1, s: '15:00', e: '15:50', p: 'Manuela Rocha', t: 'Terapia fono', pr: 'Helena', r: 'Sala 1', st: 'confirmada' },
+    { d: 1, s: '15:00', e: '15:50', p: 'Enzo Barreto', t: 'Psicoterapia', pr: 'Rafael', r: 'Sala 3', st: 'confirmada' },
+    { d: 1, s: '16:00', e: '16:50', p: 'Alice Moura', t: 'Terapia fono', pr: 'Camila', r: 'Sala 2', st: 'cancelada' },
+    { d: 1, s: '16:00', e: '16:50', p: 'Rafaela Quintana', t: 'Terapia fono', pr: 'Helena', r: 'Sala 1', st: 'agendada' },
+    { d: 1, s: '17:00', e: '17:50', p: 'Bernardo Teles', t: 'Avaliação', pr: 'Helena', r: 'Sala 1', st: 'confirmada' },
+    { d: 1, s: '18:00', e: '18:50', p: 'Cecília Aragão', t: 'Psicoterapia', pr: 'Rafael', r: 'Sala 3', st: 'agendada' },
+
+    { d: 2, s: '08:00', e: '08:50', p: 'Miguel Sato', t: 'Terapia fono', pr: 'Helena', r: 'Sala 1', st: 'confirmada' },
+    { d: 2, s: '09:00', e: '10:20', p: 'Grupo — Habilidades sociais', t: 'Grupo', pr: 'Rafael', r: 'Sala 3', st: 'confirmada' },
+    { d: 2, s: '11:00', e: '11:50', p: 'Sofia Vasconcelos', t: 'Terapia fono', pr: 'Camila', r: 'Sala 2', st: 'agendada' },
+    { d: 2, s: '14:00', e: '14:50', p: 'Theo Nascimento', t: 'Terapia fono', pr: 'Helena', r: 'Sala 1', st: 'agendada' },
+    { d: 2, s: '16:00', e: '16:50', p: 'Davi Monteiro', t: 'Psicoterapia', pr: 'Rafael', r: 'Sala 3', st: 'agendada' },
+
+    { d: 3, s: '08:00', e: '08:50', p: 'Valentina Prado', t: 'Psicoterapia', pr: 'Rafael', r: 'Sala 3', st: 'agendada' },
+    { d: 3, s: '10:00', e: '10:50', p: 'Heitor Campos', t: 'Terapia fono', pr: 'Camila', r: 'Sala 2', st: 'confirmada' },
+    { d: 3, s: '13:00', e: '13:50', p: 'Gustavo Lemos', t: 'Terapia fono', pr: 'Helena', r: 'Sala 1', st: 'agendada' },
+    { d: 3, s: '15:00', e: '15:50', p: 'Isabela Torres', t: 'Terapia fono', pr: 'Camila', r: 'Sala 2', st: 'agendada' },
+    { d: 3, s: '17:00', e: '17:50', p: 'Laura Bittencourt', t: 'Psicoterapia', pr: 'Rafael', r: 'Sala 3', st: 'cancelada' },
+
+    { d: 4, s: '08:00', e: '08:50', p: 'Ana Clara Ribeiro', t: 'Psicoterapia', pr: 'Rafael', r: 'Sala 3', st: 'agendada' },
+    { d: 4, s: '09:00', e: '09:50', p: 'Pedro Henrique Lins', t: 'Terapia fono', pr: 'Camila', r: 'Sala 2', st: 'agendada' },
+    { d: 4, s: '11:00', e: '11:50', p: 'Manuela Rocha', t: 'Terapia fono', pr: 'Helena', r: 'Sala 1', st: 'agendada' },
+    { d: 4, s: '14:00', e: '15:20', p: 'Reunião de equipe', t: 'Interno', pr: 'Todos', r: 'Sala 3', st: 'agendada' },
+
+    { d: 5, s: '08:00', e: '08:50', p: 'Bernardo Teles', t: 'Terapia fono', pr: 'Helena', r: 'Sala 1', st: 'agendada' },
+    { d: 5, s: '09:00', e: '09:50', p: 'Enzo Barreto', t: 'Psicoterapia', pr: 'Rafael', r: 'Sala 3', st: 'agendada' },
+  ];
+  const DAYS = [['Seg', 7], ['Ter', 8], ['Qua', 9], ['Qui', 10], ['Sex', 11], ['Sáb', 12]];
+  const TODAY = 1;
+  const START_H = 7, END_H = 20, HOUR_PX = 48;
+  const mins = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+
+  const PATIENTS = [
+    { n: 'Lucas Ferraz Almeida', age: 7, resp: 'Mariana Ferraz', tel: '(11) 98412-0067', pr: 'Helena Moraes', next: 'Ter, 15/12 · 08:00', pk: [7, 10], fin: 'em_dia', ativo: true },
+    { n: 'Beatriz Coutinho', age: 5, resp: 'Rodrigo Coutinho', tel: '(11) 99230-1184', pr: 'Helena Moraes', next: 'Hoje · 14:00', pk: [9, 10], fin: 'em_dia', ativo: true },
+    { n: 'Ana Clara Ribeiro', age: 14, resp: 'Juliana Ribeiro', tel: '(11) 97756-3302', pr: 'Rafael Antunes', next: 'Sex, 11/12 · 08:00', pk: null, fin: 'vencida', ativo: true },
+    { n: 'Theo Nascimento', age: 4, resp: 'Paula Nascimento', tel: '(11) 98120-4479', pr: 'Helena Moraes', next: 'Qua, 09/12 · 14:00', pk: [3, 8], fin: 'em_dia', ativo: true },
+    { n: 'Isabela Torres', age: 9, resp: 'Carlos Torres', tel: '(11) 99641-0920', pr: 'Camila Duarte', next: 'Qui, 10/12 · 15:00', pk: [4, 10], fin: 'pendente', ativo: true },
+    { n: 'Gustavo Lemos', age: 32, resp: '—', tel: '(11) 98877-2513', pr: 'Helena Moraes', next: 'Qui, 10/12 · 13:00', pk: null, fin: 'em_dia', ativo: true },
+    { n: 'Valentina Prado', age: 11, resp: 'Fernanda Prado', tel: '(11) 97314-6658', pr: 'Rafael Antunes', next: 'Qui, 10/12 · 08:00', pk: [10, 12], fin: 'em_dia', ativo: true },
+    { n: 'Heitor Campos', age: 6, resp: 'Luana Campos', tel: '(11) 99508-7741', pr: 'Camila Duarte', next: 'Qui, 10/12 · 10:00', pk: [2, 4], fin: 'vencida', ativo: true },
+    { n: 'Sofia Vasconcelos', age: 8, resp: 'Tiago Vasconcelos', tel: '(11) 98043-5196', pr: 'Camila Duarte', next: 'Qua, 09/12 · 11:00', pk: null, fin: 'em_dia', ativo: true },
+    { n: 'Davi Monteiro', age: 16, resp: 'Renata Monteiro', tel: '(11) 97689-2231', pr: 'Rafael Antunes', next: 'Qua, 09/12 · 16:00', pk: null, fin: 'em_dia', ativo: true },
+    { n: 'Otávio Mendes', age: 10, resp: 'Clara Mendes', tel: '(11) 98265-1440', pr: 'Helena Moraes', next: '—', pk: null, fin: 'em_dia', ativo: false },
+  ];
+  const FIN = {
+    em_dia: '<span class="inline-flex items-center gap-1 text-xs font-medium text-success"><i data-lucide="check-circle-2" class="h-3.5 w-3.5"></i>Em dia</span>',
+    pendente: '<span class="inline-flex items-center gap-1 text-xs font-medium text-info"><i data-lucide="clock" class="h-3.5 w-3.5"></i>A vencer</span>',
+    vencida: '<span class="inline-flex items-center gap-1 text-xs font-medium text-danger"><i data-lucide="alert-circle" class="h-3.5 w-3.5"></i>Vencida</span>',
+  };
+
+  const EVOLUTIONS = [
+    { kind: 'ev', date: '08/12/2026', wd: 'Ter', n: 14, final: false, title: 'Treino de /r/ em onset simples com pares mínimos', mood: 'Animado', beh: 'Colaborativo', link: 'Agendamento 08/12 · 08:00', conf: false,
+      text: 'Paciente chegou disposto, acompanhado da mãe. Realizado aquecimento com praxias de língua (10 repetições cada). Trabalhados pares mínimos /r/ × /l/ (rato/lato, roda/lola) com apoio visual: acertou 14 de 20 na produção dirigida (70%), contra 55% na sessão anterior. Em nomeação de figuras, manteve /r/ correto em 6 de 10 palavras. Orientado jogo de “caça-sons” para casa, 10 minutos por dia. Próxima sessão: generalizar para frases curtas.' },
+    { kind: 'ev', date: '01/12/2026', wd: 'Ter', n: 13, final: true, title: 'Consciência fonológica: rimas e segmentação silábica', mood: 'Tranquilo', beh: 'Colaborativo', conf: true,
+      text: 'Atividades de rima com cartões (8 de 10 corretas) e segmentação silábica com palmas em palavras de 3 sílabas (acerto consistente). Dificuldade persiste em supressão de sílaba inicial. Introduzido /r/ em sílabas isoladas com pista tátil; produção adequada em 50% das tentativas. Mãe relata melhora da inteligibilidade na escola.' },
+    { kind: 'doc', date: '30/11/2026', wd: 'Seg', title: 'Relatório de progresso gerado (PDF)', by: 'Helena Moraes', detail: 'Enviado à família por e-mail' },
+    { kind: 'ev', date: '24/11/2026', wd: 'Ter', n: 12, final: true, title: 'Orientação familiar e jogo de pares mínimos', mood: 'Agitado', beh: 'Disperso no início', conf: false,
+      text: 'Primeiros 15 minutos dedicados à orientação da mãe sobre estimulação em casa (leitura compartilhada, modelagem sem correção explícita). Após atividade motora de regulação, paciente engajou no jogo de pares mínimos. Produção de /l/ estável; /r/ ainda substituído em fala espontânea.' },
+    { kind: 'miss', date: '17/11/2026', wd: 'Ter', title: 'Falta registrada', detail: 'Justificativa: consulta pediátrica. Sessão não descontada do pacote.' },
+    { kind: 'ev', date: '10/11/2026', wd: 'Ter', n: 11, final: true, title: 'Reavaliação parcial de fonologia', mood: 'Tranquilo', beh: 'Colaborativo', conf: false,
+      text: 'Reaplicada prova de nomeação para inventário fonético. Processos ativos: substituição de líquida (/r/ → /l/) e redução de encontro consonantal. Plano revisado: priorizar /r/ em onset simples antes de encontros. Resultado compartilhado com a família.' },
+  ];
+
+  /* ---------------- Tema ---------------- */
+  const root = document.documentElement;
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : mq.matches;
+  function syncThemeIcon() {
+    const dark = isDark();
+    $('[data-icon-sun]').hidden = !dark;
+    $('[data-icon-moon]').hidden = dark;
+    $('#theme-toggle').setAttribute('aria-label', dark ? 'Usar tema claro' : 'Usar tema escuro');
+    root.style.setProperty('--av-l', dark ? '72%' : '32%');
+    renderChart();
+  }
+  try { const saved = localStorage.getItem('clinnext-theme'); if (saved === 'light' || saved === 'dark') root.dataset.theme = saved; } catch (e) {}
+  $('#theme-toggle').addEventListener('click', () => {
+    root.dataset.theme = isDark() ? 'light' : 'dark';
+    try { localStorage.setItem('clinnext-theme', root.dataset.theme); } catch (e) {}
+    syncThemeIcon();
+  });
+  mq.addEventListener && mq.addEventListener('change', syncThemeIcon);
+
+  /* ---------------- Sidebar mobile ---------------- */
+  const openBtn = $('#open-nav');
+  function setNav(open) {
+    document.body.classList.toggle('nav-open', open);
+    $('#overlay').hidden = !open;
+    openBtn.setAttribute('aria-expanded', String(open));
+    if (open) $('#sidebar a, #sidebar button').focus();
+  }
+  openBtn.addEventListener('click', () => setNav(true));
+  $('#overlay').addEventListener('click', () => setNav(false));
+  $$('[data-close-nav]').forEach((b) => b.addEventListener('click', () => { setNav(false); openBtn.focus(); }));
+
+  /* ---------------- Dashboard: agenda de hoje ---------------- */
+  function renderToday() {
+    const list = EVENTS.filter((e) => e.d === TODAY).sort((a, b) => mins(a.s) - mins(b.s));
+    $('#today-list').innerHTML = list.map((e) => {
+      const action = e.st === 'concluida'
+        ? `<button data-open-modal class="hidden sm:inline-flex h-7 items-center gap-1.5 rounded-md border bg-surface px-2 text-xs font-semibold hover:bg-surface-2"><i data-lucide="file-pen-line" class="h-3.5 w-3.5"></i>Evolução</button>`
+        : e.st === 'confirmada' || e.st === 'agendada'
+          ? `<button class="hidden sm:inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-muted-foreground hover:bg-surface-2"><i data-lucide="message-circle" class="h-3.5 w-3.5"></i>Lembrar</button>` : '';
+      const now = e.st === 'em_atendimento';
+      return `<li class="relative flex items-center gap-3 px-4 py-2.5" ${now ? 'style="background:hsl(var(--st-atendimento-soft) / .6)"' : ''}>
+        ${now ? '<span class="absolute inset-y-0 left-0 w-[3px] bg-[hsl(var(--st-atendimento))]"></span>' : ''}
+        <span class="w-11 shrink-0 text-sm font-semibold tabular ${e.st === 'cancelada' ? 'text-subtle line-through' : ''}">${e.s}</span>
+        ${avatar(e.p)}
+        <a href="#paciente" class="min-w-0 flex-1 group">
+          <span class="block truncate text-sm font-semibold group-hover:underline">${e.p}</span>
+          <span class="block truncate text-xs text-subtle">${e.t} · ${e.pr} · ${e.r}</span>
+        </a>
+        ${badge(e.st)}${action}
+      </li>`;
+    }).join('');
+  }
+
+  /* ---------------- Gráfico de receita (SVG) ---------------- */
+  const REV = [['Jul', 38.2], ['Ago', 41.5], ['Set', 39.8], ['Out', 44.1], ['Nov', 45.6], ['Dez*', 18.4]];
+  function renderChart() {
+    const box = $('#rev-chart'); if (!box) return;
+    const W = 320, H = 168, pl = 28, pr = 4, pt = 8, pb = 22;
+    const max = 50, iw = W - pl - pr, ih = H - pt - pb, bw = iw / REV.length;
+    const y = (val) => pt + ih - (val / max) * ih;
+    let g = '';
+    [0, 25, 50].forEach((t) => {
+      g += `<line x1="${pl}" x2="${W - pr}" y1="${y(t)}" y2="${y(t)}" stroke="hsl(var(--border))" stroke-width="1" ${t ? 'stroke-dasharray="2 3"' : ''}/>`;
+      g += `<text x="${pl - 6}" y="${y(t) + 3.5}" text-anchor="end" font-size="10" fill="hsl(var(--subtle-foreground))" class="tabular">${t}</text>`;
+    });
+    REV.forEach(([m, val], i) => {
+      const x = pl + i * bw + bw * 0.22, w = bw * 0.56, top = y(val), h = pt + ih - top, r = 4;
+      const partial = m.endsWith('*');
+      const d = `M${x},${pt + ih} V${top + r} Q${x},${top} ${x + r},${top} H${x + w - r} Q${x + w},${top} ${x + w},${top + r} V${pt + ih} Z`;
+      g += `<g class="bar" tabindex="0" role="img" aria-label="${m.replace('*', '')}: R$ ${val.toFixed(1).replace('.', ',')} mil${partial ? ' (parcial)' : ''}" data-i="${i}">
+        <rect x="${pl + i * bw}" y="${pt}" width="${bw}" height="${ih}" fill="transparent"/>
+        <path d="${d}" fill="hsl(var(--chart-1))" ${partial ? 'fill-opacity=".45"' : ''}/>
+        <text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="hsl(var(--muted-foreground))">${m.replace('*', '')}</text>
+      </g>`;
+    });
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto overflow-visible" aria-hidden="false">${g}</svg>
+      <div id="rev-tip" class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-md border bg-surface px-2 py-1 text-xs shadow-md" hidden></div>
+      <p class="mt-1 text-2xs text-subtle">* dezembro parcial, até 08/12</p>`;
+    const tip = $('#rev-tip');
+    $$('.bar', box).forEach((b) => {
+      const show = () => {
+        const i = +b.dataset.i, [m, val] = REV[i];
+        const svg = box.querySelector('svg'), scale = svg.getBoundingClientRect().width / W;
+        const cx = (pl + i * bw + bw / 2) * scale, cy = y(val) * scale - 6;
+        tip.innerHTML = `<span class="font-semibold">${m.replace('*', '')}</span> <span class="tabular">R$ ${val.toFixed(1).replace('.', ',')} mil</span>`;
+        tip.style.left = cx + 'px'; tip.style.top = cy + 'px'; tip.hidden = false;
+        b.querySelector('path').setAttribute('fill', 'hsl(var(--primary-hover))');
+      };
+      const hide = () => { tip.hidden = true; b.querySelector('path').setAttribute('fill', 'hsl(var(--chart-1))'); };
+      b.addEventListener('mouseenter', show); b.addEventListener('focus', show);
+      b.addEventListener('mouseleave', hide); b.addEventListener('blur', hide);
+    });
+    $('#rev-table').innerHTML = REV.map(([m, val]) => `<tr><th>${m}</th><td>R$ ${val} mil</td></tr>`).join('');
+  }
+
+  /* ---------------- Pacientes recentes ---------------- */
+  function renderRecent() {
+    $('#recent-patients').innerHTML = PATIENTS.slice(0, 4).map((p, i) => `
+      <a href="#paciente" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-2 ${i ? 'sm:border-l' : ''}">
+        ${avatar(p.n, 'h-9 w-9 text-xs')}
+        <span class="min-w-0"><span class="block truncate text-sm font-semibold">${p.n}</span>
+        <span class="block truncate text-xs text-subtle">${p.age} anos · ${p.next}</span></span>
+      </a>`).join('');
+  }
+
+  /* ---------------- Agenda semanal ---------------- */
+  function renderWeek() {
+    $('#week-head').innerHTML = '<div></div>' + DAYS.map(([w, n], i) => `
+      <div class="border-l px-2 py-2 text-center">
+        <p class="text-2xs font-semibold uppercase tracking-wide ${i === TODAY ? 'text-primary' : 'text-subtle'}">${w}</p>
+        <p class="mt-0.5 inline-grid h-7 min-w-7 place-items-center rounded-full px-1.5 text-sm font-bold tabular ${i === TODAY ? 'bg-primary text-primary-foreground' : ''}">${n}</p>
+      </div>`).join('');
+    let hours = '';
+    for (let h = START_H; h < END_H; h++) hours += `<div class="h-12 pr-2 text-right text-2xs text-subtle tabular -translate-y-2">${h > START_H ? String(h).padStart(2, '0') + ':00' : ''}</div>`;
+    $('#hour-col').innerHTML = hours;
+    const totalH = (END_H - START_H) * HOUR_PX;
+    $('#week-cols').innerHTML = DAYS.map((_, d) => {
+      const evs = EVENTS.filter((e) => e.d === d);
+      // colisões simples: eventos que começam no mesmo horário dividem a coluna
+      const groups = {};
+      evs.forEach((e) => (groups[e.s] = groups[e.s] || []).push(e));
+      const blocks = evs.map((e) => {
+        const g = groups[e.s], idx = g.indexOf(e), n = g.length;
+        const top = (mins(e.s) - START_H * 60) / 60 * HOUR_PX, h = (mins(e.e) - mins(e.s)) / 60 * HOUR_PX - 2;
+        const left = `calc(${(idx / n) * 100}% + 3px)`, width = `calc(${100 / n}% - 6px)`;
+        return `<a href="#paciente" class="ev ev-${e.st}" style="top:${top}px;height:${h}px;left:${left};right:auto;width:${width}" title="${e.p} · ${e.s}–${e.e} · ${ST[e.st]}">
+          <span class="block truncate font-semibold">${e.p}</span>
+          <span class="block truncate tabular opacity-80">${e.s} · ${e.pr}</span>
+        </a>`;
+      }).join('');
+      const nowLine = d === TODAY ? `<div class="pointer-events-none absolute left-0 right-0 z-10" style="top:${(14 * 60 + 20 - START_H * 60) / 60 * HOUR_PX}px"><div class="relative h-[2px] bg-danger"><span class="absolute -left-1 -top-[3px] h-2 w-2 rounded-full bg-danger"></span></div></div>` : '';
+      return `<div class="relative border-l grid-hours ${d === TODAY ? 'bg-primary-soft/30' : ''}" style="height:${totalH}px">${blocks}${nowLine}</div>`;
+    }).join('');
+  }
+
+  let mobileDay = TODAY;
+  function renderDay() {
+    $('#day-chips').innerHTML = DAYS.map(([w, n], i) => `
+      <button role="tab" aria-selected="${i === mobileDay}" data-day="${i}" class="rounded-lg border py-1.5 text-center ${i === mobileDay ? 'border-primary bg-primary text-primary-foreground' : 'bg-surface'}">
+        <span class="block text-2xs font-semibold uppercase">${w}</span><span class="block text-base font-bold tabular">${n}</span>
+      </button>`).join('');
+    const list = EVENTS.filter((e) => e.d === mobileDay).sort((a, b) => mins(a.s) - mins(b.s));
+    $('#day-list').innerHTML = list.map((e) => `
+      <li class="min-w-0"><a href="#paciente" class="flex min-w-0 items-center gap-3 rounded-lg border border-l-[3px] bg-surface px-3 py-2.5 shadow-xs hover:bg-surface-2" style="border-left-color:hsl(var(--st-${e.st === 'em_atendimento' ? 'atendimento' : e.st}))">
+        <span class="w-11 shrink-0 font-semibold tabular ${e.st === 'cancelada' ? 'line-through text-subtle' : ''}">${e.s}</span>
+        <span class="min-w-0 flex-1"><span class="block truncate font-semibold">${e.p}</span><span class="block truncate text-xs text-subtle">${e.t} · ${e.pr} · ${e.r}</span></span>
+        ${badge(e.st)}
+      </a></li>`).join('');
+    $$('#day-chips [data-day]').forEach((b) => b.addEventListener('click', () => { mobileDay = +b.dataset.day; renderDay(); $(`#day-chips [data-day="${mobileDay}"]`).focus(); }));
+  }
+
+  /* ---------------- Lista de pacientes ---------------- */
+  let ptFilter = 'ativo', ptQuery = '';
+  function renderPatients() {
+    const q = ptQuery.trim().toLowerCase();
+    const rows = PATIENTS.filter((p) => (ptFilter === 'todos' || (ptFilter === 'ativo') === p.ativo) &&
+      (!q || (p.n + p.resp + p.tel).toLowerCase().includes(q)));
+    const pk = (p) => p.pk ? `<div class="flex items-center gap-2"><div class="h-1.5 w-16 rounded-full bg-surface-3"><div class="h-1.5 rounded-full ${p.pk[1] - p.pk[0] <= 2 ? 'bg-warning' : 'bg-primary'}" style="width:${p.pk[0] / p.pk[1] * 100}%"></div></div><span class="text-xs text-muted-foreground tabular">${p.pk[0]}/${p.pk[1]}</span></div>` : '<span class="text-xs text-subtle">Avulso</span>';
+    $('#pt-tbody').innerHTML = rows.map((p) => `
+      <tr class="group cursor-pointer hover:bg-surface-2/70" data-href="#paciente">
+        <td class="px-4 py-2.5"><a href="#paciente" class="flex items-center gap-3">${avatar(p.n)}<span class="min-w-0"><span class="block font-semibold group-hover:underline">${p.n}</span><span class="block text-xs text-subtle">${p.age} anos${p.ativo ? '' : ' · Inativo'}</span></span></a></td>
+        <td class="px-4 py-2.5"><span class="block">${p.resp}</span><span class="block text-xs text-subtle tabular">${p.tel}</span></td>
+        <td class="px-4 py-2.5 hidden lg:table-cell text-muted-foreground">${p.pr}</td>
+        <td class="px-4 py-2.5 tabular whitespace-nowrap ${p.next.startsWith('Hoje') ? 'font-semibold text-primary' : ''}">${p.next}</td>
+        <td class="px-4 py-2.5 hidden xl:table-cell">${pk(p)}</td>
+        <td class="px-4 py-2.5">${FIN[p.fin]}</td>
+        <td class="px-2 py-2.5 text-right"><button class="grid h-8 w-8 place-items-center rounded-md text-subtle opacity-60 hover:bg-surface-3 hover:text-foreground group-hover:opacity-100" aria-label="Mais ações para ${p.n}"><i data-lucide="more-horizontal" class="h-4 w-4"></i></button></td>
+      </tr>`).join('');
+    $('#pt-cards').innerHTML = rows.map((p) => `
+      <li><a href="#paciente" class="flex items-center gap-3 rounded-lg border bg-surface p-3 shadow-xs">
+        ${avatar(p.n, 'h-10 w-10 text-xs')}
+        <span class="min-w-0 flex-1"><span class="block truncate font-semibold">${p.n}</span>
+        <span class="block truncate text-xs text-subtle">${p.age} anos · ${p.pr}</span>
+        <span class="mt-1 flex items-center gap-2 text-xs"><span class="tabular text-muted-foreground">${p.next}</span>${FIN[p.fin]}</span></span>
+        <i data-lucide="chevron-right" class="h-4 w-4 text-subtle"></i></a></li>`).join('');
+    $('#pt-count').textContent = `${rows.length} de ${PATIENTS.length} pacientes`;
+    const empty = $('#pt-empty');
+    empty.hidden = rows.length > 0;
+    empty.innerHTML = rows.length ? '' : `<div class="mt-4 grid place-items-center rounded-lg border border-dashed bg-surface px-6 py-12 text-center">
+      <div class="grid h-11 w-11 place-items-center rounded-xl bg-surface-3 text-muted-foreground"><i data-lucide="search-x" class="h-5 w-5"></i></div>
+      <p class="mt-3 font-semibold">Nenhum paciente encontrado</p><p class="text-sm text-muted-foreground">Revise a busca ou o filtro de situação.</p></div>`;
+    $$('#pt-tbody tr').forEach((tr) => tr.addEventListener('click', (ev) => { if (!ev.target.closest('a,button')) location.hash = tr.dataset.href; }));
+    icons();
+  }
+  $('#pt-search').addEventListener('input', (e) => { ptQuery = e.target.value; renderPatients(); });
+  $$('#view-pacientes [data-filter]').forEach((b) => b.addEventListener('click', () => {
+    ptFilter = b.dataset.filter;
+    $$('#view-pacientes [data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    renderPatients();
+  }));
+
+  /* ---------------- Timeline de evoluções ---------------- */
+  function renderTimeline() {
+    const only = $('#only-final').checked, q = $('#ev-search').value.trim().toLowerCase();
+    const items = EVOLUTIONS.filter((e) => (!only || (e.kind === 'ev' && e.final)) &&
+      (!q || (e.title + ' ' + (e.text || '')).toLowerCase().includes(q)));
+    $('#timeline').innerHTML = items.map((e, i) => {
+      const last = i === items.length - 1;
+      const rail = `<span class="absolute left-[15px] top-8 bottom-0 w-px bg-border ${last ? 'hidden' : ''}" aria-hidden="true"></span>`;
+      if (e.kind === 'doc' || e.kind === 'miss') {
+        const miss = e.kind === 'miss';
+        return `<li class="relative pb-5 pl-11">${rail}
+          <span class="absolute left-0 top-0.5 grid h-8 w-8 place-items-center rounded-full border bg-surface ${miss ? 'text-[hsl(var(--st-faltou))]' : 'text-info'}"><i data-lucide="${miss ? 'user-x' : 'file-text'}" class="h-4 w-4"></i></span>
+          <div class="flex flex-wrap items-baseline gap-x-2 pt-1.5 text-sm"><span class="font-semibold">${e.title}</span><span class="text-xs text-subtle tabular">${e.wd}, ${e.date}</span></div>
+          <p class="text-xs text-muted-foreground">${e.detail}</p></li>`;
+      }
+      return `<li class="relative pb-5 pl-11">${rail}
+        <span class="absolute left-0 top-0.5 grid h-8 w-8 place-items-center rounded-full ${e.final ? 'bg-primary-soft text-primary-soft-foreground' : 'border-2 border-dashed border-accent/60 bg-surface text-accent-soft-foreground'} text-2xs font-bold tabular">${e.n}</span>
+        <article class="rounded-lg border bg-surface shadow-xs">
+          <header class="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b px-4 py-2.5">
+            <p class="text-xs text-subtle tabular"><span class="font-semibold text-foreground">${e.wd}, ${e.date}</span> · Sessão ${e.n} · Dra. Helena Moraes</p>
+            <span class="ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-semibold ${e.final ? 'bg-surface-3 text-muted-foreground' : 'bg-accent-soft text-accent-soft-foreground'}">
+              <i data-lucide="${e.final ? 'lock' : 'pencil'}" class="h-3 w-3"></i>${e.final ? 'Finalizada' : 'Rascunho'}</span>
+          </header>
+          <div class="px-4 py-3">
+            <h3 class="text-md font-semibold">${e.title}</h3>
+            <div class="mt-1.5 flex flex-wrap gap-1.5 text-2xs">
+              <span class="rounded border px-1.5 py-0.5 text-muted-foreground">Humor: <b class="font-semibold text-foreground">${e.mood}</b></span>
+              <span class="rounded border px-1.5 py-0.5 text-muted-foreground">Comportamento: <b class="font-semibold text-foreground">${e.beh}</b></span>
+              ${e.link ? `<span class="inline-flex items-center gap-1 rounded border border-primary/25 bg-primary-soft px-1.5 py-0.5 text-primary-soft-foreground"><i data-lucide="link-2" class="h-3 w-3"></i>${e.link}</span>` : ''}
+              ${e.conf ? `<span class="inline-flex items-center gap-1 rounded border border-warning/30 bg-warning-soft px-1.5 py-0.5 text-warning"><i data-lucide="eye-off" class="h-3 w-3"></i>Possui nota confidencial</span>` : ''}
+            </div>
+            <p class="ev-text clamp-3 mt-2.5 text-md leading-relaxed text-foreground/90">${e.text}</p>
+          </div>
+          <footer class="flex items-center gap-1 border-t px-2 py-1.5">
+            <button class="expand inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-semibold text-muted-foreground hover:bg-surface-2 hover:text-foreground" aria-expanded="false"><i data-lucide="chevrons-up-down" class="h-3.5 w-3.5"></i><span>Ver mais</span></button>
+            ${e.final
+              ? '<span class="ml-auto pr-2 text-2xs text-subtle">Imutável desde a finalização</span>'
+              : `<button class="ml-auto inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-semibold text-muted-foreground hover:bg-surface-2 hover:text-foreground"><i data-lucide="pencil" class="h-3.5 w-3.5"></i>Editar</button>
+                 <button class="finalize inline-flex h-8 items-center gap-1 rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"><i data-lucide="lock" class="h-3.5 w-3.5"></i>Finalizar</button>`}
+          </footer>
+        </article></li>`;
+    }).join('') || `<li class="grid place-items-center rounded-lg border border-dashed bg-surface px-6 py-10 text-center"><p class="font-semibold">Nada encontrado</p><p class="text-sm text-muted-foreground">Ajuste a busca ou desmarque “Só finalizadas”.</p></li>`;
+    $$('#timeline .expand').forEach((b) => b.addEventListener('click', () => {
+      const p = b.closest('article').querySelector('.ev-text');
+      const open = p.classList.toggle('clamp-3') === false;
+      b.setAttribute('aria-expanded', String(open));
+      b.querySelector('span').textContent = open ? 'Ver menos' : 'Ver mais';
+    }));
+    $$('#timeline .finalize').forEach((b) => b.addEventListener('click', () => toast('Evolução finalizada. Agora ela é imutável.', 'success')));
+    icons();
+  }
+  $('#only-final').addEventListener('change', renderTimeline);
+  $('#ev-search').addEventListener('input', renderTimeline);
+
+  // Abas do paciente
+  const TAB_EMPTY = {
+    agendamentos: ['calendar', 'Próximos agendamentos', 'Ter, 15/12 · 08:00 · Terapia fono · Sala 1 — e mais 3 sessões recorrentes.'],
+    financeiro: ['wallet', 'Sem cobranças em aberto', 'Pacote de 10 sessões pago em 12/10/2026 via Pix.'],
+    documentos: ['folder-open', 'Nenhum documento anexado', 'Anexe laudos, encaminhamentos e termos assinados (PDF ou imagem, até 10 MB).'],
+  };
+  $$('#view-paciente .tab').forEach((t) => t.addEventListener('click', () => {
+    $$('#view-paciente .tab').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+    const k = t.dataset.tab;
+    $('#tab-evolucoes').hidden = k !== 'evolucoes';
+    const other = $('#tab-other'); other.hidden = k === 'evolucoes';
+    if (k !== 'evolucoes') {
+      const [ic, title, text] = TAB_EMPTY[k];
+      other.innerHTML = `<div class="grid place-items-center rounded-lg border border-dashed bg-surface px-6 py-14 text-center">
+        <div class="grid h-11 w-11 place-items-center rounded-xl bg-primary-soft text-primary"><i data-lucide="${ic}" class="h-5 w-5"></i></div>
+        <p class="mt-3 font-semibold">${title}</p><p class="mt-1 max-w-sm text-sm text-muted-foreground">${text}</p>
+        <button class="mt-4 inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md border bg-surface px-3 text-sm font-semibold hover:bg-surface-2"><i data-lucide="plus" class="h-4 w-4"></i>Adicionar</button></div>`;
+      icons();
+    }
+  }));
+
+  /* ---------------- Modal + toast ---------------- */
+  let lastFocus = null;
+  function openModal() {
+    lastFocus = document.activeElement;
+    $('#modal').hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('#modal input[type=radio]:checked').focus();
+  }
+  function closeModal() {
+    $('#modal').hidden = true;
+    document.body.style.overflow = '';
+    if (lastFocus) lastFocus.focus();
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-open-modal]')) { e.preventDefault(); openModal(); }
+    if (e.target.closest('[data-close-modal]')) closeModal();
+  });
+  $('#modal-confirm').addEventListener('click', () => { closeModal(); toast('Rascunho criado e vinculado ao agendamento de 08:00.', 'success'); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('#modal').hidden) closeModal();
+    else if (document.body.classList.contains('nav-open')) { setNav(false); openBtn.focus(); }
+  });
+  // Trap de foco simples no modal
+  $('#modal').addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const f = $$('#modal button, #modal input').filter((x) => !x.disabled && x.offsetParent !== null);
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  function toast(msg, kind = 'success') {
+    const el = document.createElement('div');
+    el.className = 'pointer-events-auto flex w-full max-w-sm items-start gap-2.5 rounded-lg border bg-surface p-3 text-sm shadow-lg';
+    el.style.animation = 'fadeUp 200ms cubic-bezier(0.25,1,0.5,1)';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `<span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${kind === 'success' ? 'bg-success-soft text-success' : 'bg-info-soft text-info'}"><i data-lucide="${kind === 'success' ? 'check' : 'info'}" class="h-3.5 w-3.5"></i></span>
+      <p class="flex-1">${msg}</p><button class="-m-1 grid h-7 w-7 place-items-center rounded text-subtle hover:bg-surface-3" aria-label="Fechar aviso"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>`;
+    el.querySelector('button').addEventListener('click', () => el.remove());
+    $('#toasts').appendChild(el); icons();
+    setTimeout(() => el.remove(), 4500);
+  }
+
+  /* ---------------- Login ---------------- */
+  $('#login-form').addEventListener('submit', (e) => { e.preventDefault(); location.hash = '#dashboard'; toast('Bem-vinda de volta, Helena.', 'info'); });
+  $('#toggle-pw').addEventListener('click', () => {
+    const i = $('#login-senha'), show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    $('#toggle-pw').setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+  });
+
+  /* ---------------- Router ---------------- */
+  const VIEWS = ['dashboard', 'agenda', 'pacientes', 'paciente'];
+  const LABELS = { prontuarios: 'Prontuários', frequencia: 'Frequência', modelos: 'Modelos de evolução', relatorios: 'Relatórios', mensalidades: 'Mensalidades', pacotes: 'Pacotes', salas: 'Salas e serviços', usuarios: 'Usuários', lgpd: 'LGPD', configuracoes: 'Configurações' };
+  function route() {
+    const key = (location.hash || '#dashboard').slice(1) || 'dashboard';
+    const isLogin = key === 'login';
+    $('#view-login').hidden = !isLogin;
+    $('#shell').hidden = isLogin;
+    setNav(false);
+    if (isLogin) { document.title = 'Entrar · ClinNext'; window.scrollTo(0, 0); return; }
+    const view = VIEWS.includes(key) ? key : 'empty';
+    $$('#main > section').forEach((s) => { s.hidden = s.id !== 'view-' + view; });
+    if (view === 'empty') { $('#empty-title').textContent = LABELS[key] || 'Página'; }
+    const title = view === 'empty' ? (LABELS[key] || 'Página') : $('#view-' + view).dataset.title;
+    $('#crumb').textContent = title;
+    document.title = title + ' · ClinNext';
+    $$('.nav-item').forEach((a) => {
+      const h = a.getAttribute('href').slice(1);
+      const on = h === key || a.dataset.also === key;
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (view === 'dashboard') renderChart();
+    if (view === 'paciente') $('#view-paciente [data-tab="evolucoes"]').click();
+    window.scrollTo(0, 0);
+    $('#main').focus({ preventScroll: true });
+  }
+  window.addEventListener('hashchange', route);
+  window.addEventListener('resize', () => { if (window.innerWidth >= 1024) setNav(false); });
+
+  /* ---------------- Init ---------------- */
+  renderToday(); renderRecent(); renderWeek(); renderDay(); renderPatients(); renderTimeline();
+  icons();
+  syncThemeIcon();
+  route();
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import * as api from '@/lib/api'
+import { logger } from '@/lib/logger'
 
 export const usuarioService = {
   // Listar todos os usuários
@@ -19,7 +20,7 @@ export const usuarioService = {
         u.role === 'fono' || u.role === 'medico' || u.role === 'profissional'
       )
     } catch (error) {
-      console.error('Erro ao buscar profissionais:', error)
+      logger.error('Erro ao buscar profissionais:', error)
       return []
     }
   },

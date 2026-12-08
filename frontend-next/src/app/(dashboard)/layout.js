@@ -40,14 +40,23 @@ export default function DashboardLayout({ children }) {
 
   return (
     <ProtectedRoute>
-      <div className="flex h-screen min-h-0 min-w-0">
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary focus:shadow-float"
+      >
+        Pular para o conteúdo
+      </a>
+      <div className="flex h-screen min-h-0 min-w-0 bg-background">
         <Sidebar isOpen={sidebarOpen} onClose={closeSidebar} />
-        
+
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
-          
-          <main className="min-h-0 min-w-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden overscroll-y-contain bg-gradient-to-br from-primary-50/30 via-neutral-50 to-blue-50/20 max-lg:pt-[72px] lg:pt-0">
-            <div className="mx-auto w-full max-w-[1400px] min-w-0 px-4 py-6 md:px-6 lg:px-8">
+          <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} menuOpen={sidebarOpen} />
+
+          <main
+            id="conteudo"
+            className="min-h-0 min-w-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden overscroll-y-contain bg-background max-lg:pt-16"
+          >
+            <div className="mx-auto w-full max-w-[1400px] min-w-0 px-4 pb-10 pt-6 md:px-6 lg:px-8 lg:pt-7">
               {children}
             </div>
           </main>

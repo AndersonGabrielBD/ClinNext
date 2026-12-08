@@ -148,13 +148,13 @@ export default function TiposAtendimentoPage() {
           actionLabel="Criar primeiro tipo"
         />
       ) : (
-        <div className="bg-white rounded-2xl border border-neutral-100 shadow-card divide-y divide-neutral-50 animate-fade-in">
+        <div className="bg-surface rounded-2xl border border-border-subtle divide-y divide-border-subtle animate-fade-in">
           {tipos.map((tipo, index) => (
             <div
               key={tipo.id || tipo.nome}
               className={`flex items-center gap-3 px-4 py-3 transition-opacity ${
-                tipo.ativo === false ? 'opacity-50' : ''
-              }`}
+ tipo.ativo === false ? 'opacity-50' : ''
+ }`}
             >
               <GripVertical className="w-4 h-4 text-neutral-300 flex-shrink-0" />
 
@@ -162,19 +162,19 @@ export default function TiposAtendimentoPage() {
                 <div className="w-8 h-8 rounded-xl bg-primary-50 text-primary-500 flex items-center justify-center flex-shrink-0">
                   <Tag className="w-3.5 h-3.5" />
                 </div>
-                <span className="text-sm font-medium text-neutral-900 truncate">{tipo.nome}</span>
+                <span className="text-sm font-medium text-foreground truncate">{tipo.nome}</span>
                 {isPadrao(tipo) && (
-                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-500 flex-shrink-0">
+                  <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-500 flex-shrink-0">
                     padrão
                   </span>
                 )}
               </div>
 
-              <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-lg flex-shrink-0 ${
-                tipo.ativo !== false
-                  ? 'bg-green-100 text-green-700'
-                  : 'bg-neutral-100 text-neutral-500'
-              }`}>
+              <span className={`text-xs font-bold uppercase tracking-wide px-2 py-0.5 rounded-lg flex-shrink-0 ${
+ tipo.ativo !== false
+ ? 'bg-green-100 text-green-700'
+ : 'bg-neutral-100 text-neutral-500'
+ }`}>
                 {tipo.ativo !== false ? 'Ativo' : 'Inativo'}
               </span>
 
@@ -228,7 +228,7 @@ export default function TiposAtendimentoPage() {
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-semibold text-neutral-700 mb-1.5">
+            <label className="mb-1.5 block text-13 font-semibold text-secondary">
               Nome *
             </label>
             <input
@@ -248,13 +248,13 @@ export default function TiposAtendimentoPage() {
               role="switch"
               aria-checked={formData.ativo}
               onClick={() => setFormData({ ...formData, ativo: !formData.ativo })}
-              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1 ${
-                formData.ativo ? 'bg-primary-500' : 'bg-neutral-300'
-              }`}
+              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-1 ${
+ formData.ativo ? 'bg-primary-500' : 'bg-neutral-300'
+ }`}
             >
-              <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
-                formData.ativo ? 'translate-x-4' : 'translate-x-0.5'
-              }`} />
+              <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-surface shadow transition-transform ${
+ formData.ativo ? 'translate-x-4' : 'translate-x-0.5'
+ }`} />
             </button>
             <span className="text-sm text-neutral-700">Tipo ativo</span>
           </div>
@@ -280,7 +280,7 @@ export default function TiposAtendimentoPage() {
         <div className="space-y-4">
           <p className="text-sm text-neutral-600">
             Tem certeza que deseja remover{' '}
-            <strong className="text-neutral-900">{deleteConfirm.tipo?.nome}</strong>?
+            <strong className="text-foreground">{deleteConfirm.tipo?.nome}</strong>?
             Agendamentos existentes com este tipo não serão afetados.
           </p>
           <div className="flex gap-2">
