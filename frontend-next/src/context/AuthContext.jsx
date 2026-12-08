@@ -129,6 +129,12 @@ export function AuthProvider({ children }) {
         clinica_nome
       })
 
+      // Quando o backend exige confirmação de e-mail, o cadastro é criado mas
+      // nenhum token é emitido — o usuário precisa confirmar e entrar pelo login.
+      if (response?.email_confirmation_required) {
+        return { emailConfirmationRequired: true, message: response.message }
+      }
+
       if (response && response.token && response.user) {
         // Armazenar token e usuário
         if (typeof window !== 'undefined') {
@@ -138,9 +144,12 @@ export function AuthProvider({ children }) {
 
         setIsAuthenticated(true)
         setUser(response.user)
-        
+
         router.replace(getDefaultHomePath(response.user.role?.toLowerCase()))
+        return { emailConfirmationRequired: false }
       }
+
+      throw new Error('Resposta inesperada do servidor ao criar a conta.')
     } catch (error) {
       console.error('Erro no registro:', error)
       throw new Error(error.message || 'Erro ao fazer registro')

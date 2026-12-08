@@ -35,10 +35,11 @@ export default function RelatoriosList({ pacienteId }) {
     try {
       setLoading(true)
       const data = await relatorioService.getAll({ paciente_id: pacienteId })
-      console.log('Relatórios carregados:', data)
       setRelatorios(Array.isArray(data) ? data : [])
     } catch (error) {
-      console.error('Erro ao carregar relatórios:', error)
+      if (process.env.NODE_ENV !== 'production') {
+        console.error('Erro ao carregar relatórios:', error)
+      }
       setRelatorios([])
     } finally {
       setLoading(false)

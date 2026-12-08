@@ -69,6 +69,39 @@ class FrequenciaService:
             logger.error(f"❌ Erro ao registrar frequência: {str(e)}")
             raise
     
+    def _preencher_nomes_usuarios(self, registros: List[Dict], clinica_id: str) -> None:
+        """
+        Preenche profissional_nome / registrado_por_nome em lote (2 queries).
+
+        Antes isto era feito com duas consultas POR REGISTRO: um paciente com
+        histórico longo gerava 2N round-trips ao PostgREST só para resolver
+        nomes. Mesmo padrão já usado em agendamento_routes._enrich_nomes_batch.
+        """
+        if not registros:
+            return
+
+        ids = {
+            valor
+            for item in registros
+            for chave in ('profissional_id', 'registrado_por')
+            if (valor := item.get(chave))
+        }
+        if not ids:
+            return
+
+        rows = self.supabase.table('usuarios') \
+            .select('id, nome_completo') \
+            .eq('clinica_id', clinica_id) \
+            .in_('id', list(ids)) \
+            .execute().data or []
+        nomes = {row['id']: row.get('nome_completo') for row in rows}
+
+        for item in registros:
+            if item.get('profissional_id'):
+                item['profissional_nome'] = nomes.get(item['profissional_id'])
+            if item.get('registrado_por'):
+                item['registrado_por_nome'] = nomes.get(item['registrado_por'])
+
     def listar_frequencia_paciente(self, paciente_id: str, clinica_id: str,
                                     profissional_id: Optional[str] = None) -> List[Dict]:
         """Lista frequência de um paciente, opcionalmente filtrado por profissional"""
@@ -82,32 +115,10 @@ class FrequenciaService:
                 query = query.eq('profissional_id', profissional_id)
             
             response = query.order('data_atendimento', desc=True).execute()
-            
-            # Buscar nomes de profissionais e registradores
-            frequencias = []
-            for item in response.data:
-                # Buscar nome do profissional
-                if item.get('profissional_id'):
-                    prof_response = self.supabase.table('usuarios') \
-                        .select('nome_completo') \
-                        .eq('id', item['profissional_id']) \
-                        .maybe_single() \
-                        .execute()
-                    if prof_response.data:
-                        item['profissional_nome'] = prof_response.data.get('nome_completo')
-                
-                # Buscar nome de quem registrou
-                if item.get('registrado_por'):
-                    reg_response = self.supabase.table('usuarios') \
-                        .select('nome_completo') \
-                        .eq('id', item['registrado_por']) \
-                        .maybe_single() \
-                        .execute()
-                    if reg_response.data:
-                        item['registrado_por_nome'] = reg_response.data.get('nome_completo')
-                
-                frequencias.append(item)
-            
+
+            frequencias = response.data or []
+            self._preencher_nomes_usuarios(frequencias, clinica_id)
+
             logger.info(f"✅ Listadas {len(frequencias)} frequências do paciente {paciente_id}")
             return frequencias
             

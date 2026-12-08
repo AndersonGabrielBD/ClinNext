@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { pacienteService } from '@/services/pacienteService'
 import { usuarioService } from '@/services/usuarioService'
 import { ROLE_NAMES } from '@/utils/roles'
+import { pacienteSchema, primeiroErro } from '@/lib/validation'
 import { AlertCircle } from 'lucide-react'
 import Button from '@/components/common/Button'
 
@@ -79,8 +80,9 @@ export default function PacienteForm({ paciente, onSuccess, onCancel }) {
     e.preventDefault()
     setError('')
 
-    if (!formData.nome_completo) {
-      setError('Nome é obrigatório')
+    const erroValidacao = primeiroErro(pacienteSchema, formData)
+    if (erroValidacao) {
+      setError(erroValidacao)
       return
     }
 

@@ -5,6 +5,7 @@ import { prontuarioService } from '@/services/prontuarioService'
 import { pacienteService } from '@/services/pacienteService'
 import { profissionalService } from '@/services/profissionalService'
 import { getUserRole } from '@/utils/auth'
+import { prontuarioSchema, primeiroErro } from '@/lib/validation'
 import Button from '@/components/common/Button'
 
 export default function ProntuarioForm({ 
@@ -55,36 +56,29 @@ export default function ProntuarioForm({
     e.preventDefault()
     setError('')
 
-    console.log('📝 [FORM] Iniciando submit do formulário')
-    console.log('📝 [FORM] Dados do formulário:', formData)
-
-    if (!formData.paciente_id || !formData.titulo) {
-      const errorMsg = 'Paciente e título são obrigatórios'
-      console.error('❌ [FORM] Validação falhou:', errorMsg)
-      setError(errorMsg)
+    // Sem console.log do formData aqui: são dados clínicos do paciente, e o
+    // console fica visível em produção (devtools, extensões, ferramentas de
+    // crash reporting que capturam o histórico do console).
+    const erroValidacao = primeiroErro(prontuarioSchema, formData)
+    if (erroValidacao) {
+      setError(erroValidacao)
       return
     }
 
     try {
       setLoading(true)
-      console.log('📝 [FORM] Enviando para o service...')
 
       if (prontuario) {
-        console.log('📝 [FORM] Atualizando prontuário:', prontuario.id)
         await prontuarioService.update(prontuario.id, formData)
       } else {
-        console.log('📝 [FORM] Criando novo prontuário')
-        const result = await prontuarioService.create(formData)
-        console.log('✅ [FORM] Prontuário criado:', result)
+        await prontuarioService.create(formData)
       }
 
-      console.log('✅ [FORM] Operação concluída com sucesso')
       onSuccess()
     } catch (err) {
-      console.error('❌ [FORM] Erro ao salvar:', err)
-      console.error('❌ [FORM] Mensagem:', err.message)
-      console.error('❌ [FORM] Stack:', err.stack)
-      console.error('❌ [FORM] Response:', err.response)
+      if (process.env.NODE_ENV !== 'production') {
+        console.error('[ProntuarioForm] Erro ao salvar:', err)
+      }
       setError(err.message || 'Erro ao salvar prontuário')
     } finally {
       setLoading(false)

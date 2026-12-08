@@ -47,7 +47,34 @@ def _validate_profissional_para_agenda(client, clinica_id: str, profissional_id:
 
 def _is_agendamento_overlap_db_error(msg: str) -> bool:
     m = (msg or '').lower()
-    return '23p01' in m or 'exclusion' in m or 'overlap' in m or 'agendamentos_profissional_horario_excl' in m
+    return (
+        '23p01' in m
+        or 'exclusion' in m
+        or 'overlap' in m
+        or 'agendamentos_profissional_horario_excl' in m
+        or 'agendamentos_sala_horario_excl' in m
+    )
+
+
+def _overlap_conflict_response(msg: str):
+    """
+    Traduz a violação de EXCLUDE em 409, dizendo QUAL recurso conflitou.
+
+    Há duas constraints de sobreposição (profissional e sala). Sem distinguir,
+    a recepção via sempre "profissional já tem agendamento" mesmo quando o
+    choque era de sala, e remarcava a coisa errada.
+    """
+    recurso = 'sala' if 'agendamentos_sala_horario_excl' in (msg or '').lower() else 'profissional'
+    mensagens = {
+        'sala': 'Esta sala já está ocupada neste horário',
+        'profissional': 'Profissional já tem agendamento neste horário',
+    }
+    return jsonify({
+        'error': 'Conflito de horário',
+        'conflito': recurso,
+        'message': mensagens[recurso],
+    }), 409
+
 
 _AGENDAMENTOS_SELECT_EMBEDS = """
     id, data_agendamento, horario_inicio, horario_fim, status, tipo_atendimento, observacoes,
@@ -366,10 +393,7 @@ def create_agendamento():
         if 'data_futura' in error_str or '23514' in error_str:
             return jsonify({'error': 'Não é possível agendar em datas passadas'}), 400
         elif _is_agendamento_overlap_db_error(error_str):
-            return jsonify({
-                'error': 'Conflito de horário',
-                'message': 'Profissional já tem agendamento neste horário',
-            }), 409
+            return _overlap_conflict_response(error_str)
         elif 'unique constraint' in error_str.lower():
             return jsonify({'error': 'Este agendamento já existe'}), 400
         elif 'foreign key' in error_str.lower():
@@ -438,10 +462,7 @@ def update_agendamento(agendamento_id):
         if 'data_futura' in error_str or '23514' in error_str:
             return jsonify({'error': 'Não é possível agendar em datas passadas'}), 400
         elif _is_agendamento_overlap_db_error(error_str):
-            return jsonify({
-                'error': 'Conflito de horário',
-                'message': 'Profissional já tem agendamento neste horário',
-            }), 409
+            return _overlap_conflict_response(error_str)
         elif 'unique constraint' in error_str.lower():
             return jsonify({'error': 'Este agendamento já existe'}), 400
         elif 'foreign key' in error_str.lower():

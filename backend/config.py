@@ -43,9 +43,16 @@ class Config:
     ALLOWED_FILE_TYPES = os.getenv('ALLOWED_FILE_TYPES', 'pdf,png,jpg,jpeg,doc,docx').split(',')
     MAX_FILE_SIZE = 16 * 1024 * 1024  # 16MB
 
-    # Signup: em produção use ALLOW_PUBLIC_SIGNUP=false e/ou SIGNUP_INVITE_CODE
-    ALLOW_PUBLIC_SIGNUP = _env_bool('ALLOW_PUBLIC_SIGNUP', True)
+    # Signup: fechado por padrão. Abrir exige ALLOW_PUBLIC_SIGNUP=true explícito,
+    # porque o fluxo cria um tenant novo + usuário admin em uma única chamada não
+    # autenticada — default aberto transformava um deploy sem config em cadastro
+    # público de contas admin.
+    ALLOW_PUBLIC_SIGNUP = _env_bool('ALLOW_PUBLIC_SIGNUP', False)
     SIGNUP_INVITE_CODE = (os.getenv('SIGNUP_INVITE_CODE') or '').strip()
+
+    # Exige e-mail confirmado antes de emitir o JWT no signup. Só desligue em
+    # ambiente de desenvolvimento, onde o e-mail de confirmação não é entregue.
+    REQUIRE_EMAIL_CONFIRMATION = _env_bool('REQUIRE_EMAIL_CONFIRMATION', True)
 
     @classmethod
     def validate(cls):

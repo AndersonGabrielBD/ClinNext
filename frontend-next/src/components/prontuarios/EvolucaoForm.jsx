@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { prontuarioService } from '@/services/prontuarioService'
 import { modeloEvolucaoService } from '@/services/modeloEvolucaoService'
 import Button from '@/components/common/Button'
+import { evolucaoSchema, primeiroErro } from '@/lib/validation'
 import { HUMOR_OPTIONS, COMPORTAMENTO_OPTIONS } from '@/constants/evolucaoTemplates'
 
 function toDatetimeLocalValue(iso) {
@@ -159,8 +160,9 @@ export default function EvolucaoForm({
     e.preventDefault()
     setError('')
 
-    if (!formData.conteudo?.trim()) {
-      setError('Descrição da evolução (conteúdo) é obrigatória')
+    const erroValidacao = primeiroErro(evolucaoSchema, formData)
+    if (erroValidacao) {
+      setError(erroValidacao)
       return
     }
 

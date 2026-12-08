@@ -14,6 +14,48 @@ logger = logging.getLogger(__name__)
 
 financeiro_bp = Blueprint('financeiro', __name__)
 
+TIPOS_VALOR_VALIDOS = frozenset({'credito', 'debito'})
+STATUS_LANCAMENTO_VALIDOS = frozenset({'pendente', 'pago', 'cancelado'})
+# Teto de sanidade: acima disso é quase certamente erro de digitação
+# (ex.: centavos digitados como reais) e não um lançamento real.
+VALOR_LANCAMENTO_MAXIMO = 10_000_000
+
+
+def _validar_valor_lancamento(valor):
+    """
+    Valida o campo `valor` de um lançamento financeiro.
+
+    Retorna (valor_float, None) ou (None, mensagem_de_erro). A checagem antiga
+    era só `if not data.get('valor')`, que barra 0 mas aceita valor negativo,
+    string não numérica e valores absurdos — todos distorcem os relatórios
+    financeiros que somam esses lançamentos.
+    """
+    if valor is None or valor == '':
+        return None, 'Campo valor é obrigatório'
+    try:
+        valor_float = float(valor)
+    except (TypeError, ValueError):
+        return None, 'Campo valor deve ser numérico'
+    if valor_float != valor_float or valor_float in (float('inf'), float('-inf')):
+        return None, 'Campo valor deve ser numérico'
+    if valor_float <= 0:
+        return None, 'Campo valor deve ser maior que zero'
+    if valor_float > VALOR_LANCAMENTO_MAXIMO:
+        return None, f'Campo valor excede o limite permitido ({VALOR_LANCAMENTO_MAXIMO:,.2f})'
+    return round(valor_float, 2), None
+
+
+def _validar_enums_lancamento(data):
+    """Valida tipo_valor/status quando presentes. Retorna mensagem de erro ou None."""
+    tipo_valor = data.get('tipo_valor')
+    if tipo_valor is not None and tipo_valor not in TIPOS_VALOR_VALIDOS:
+        return f"tipo_valor inválido. Use um de: {', '.join(sorted(TIPOS_VALOR_VALIDOS))}"
+
+    status = data.get('status')
+    if status is not None and status not in STATUS_LANCAMENTO_VALIDOS:
+        return f"status inválido. Use um de: {', '.join(sorted(STATUS_LANCAMENTO_VALIDOS))}"
+    return None
+
 
 @financeiro_bp.route('/diagnostico', methods=['GET'])
 @require_auth
@@ -171,9 +213,16 @@ def create_lancamento():
         # Validações básicas
         if not data.get('descricao'):
             return jsonify({'error': 'Campo descricao é obrigatório'}), 400
-        if not data.get('valor'):
-            return jsonify({'error': 'Campo valor é obrigatório'}), 400
-        
+
+        valor, erro = _validar_valor_lancamento(data.get('valor'))
+        if erro:
+            return jsonify({'error': erro}), 400
+        data['valor'] = valor
+
+        erro_enum = _validar_enums_lancamento(data)
+        if erro_enum:
+            return jsonify({'error': erro_enum}), 400
+
         # Limpar campos de data vazios
         if data.get('data_vencimento') == '':
             data['data_vencimento'] = None
@@ -219,7 +268,18 @@ def update_lancamento(lancamento_id):
         existing = repo.get_by_id(lancamento_id)
         if not existing:
             return jsonify({'error': 'Lançamento não encontrado'}), 404
-        
+
+        # Só valida `valor` se ele veio no payload — update é parcial.
+        if 'valor' in data:
+            valor, erro = _validar_valor_lancamento(data.get('valor'))
+            if erro:
+                return jsonify({'error': erro}), 400
+            data['valor'] = valor
+
+        erro_enum = _validar_enums_lancamento(data)
+        if erro_enum:
+            return jsonify({'error': erro_enum}), 400
+
         # Limpar campos de data vazios
         if data.get('data_vencimento') == '':
             data['data_vencimento'] = None

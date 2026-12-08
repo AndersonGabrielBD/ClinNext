@@ -143,6 +143,24 @@ def signup():
         logger.error(f"[AUTH] Erro ao criar clínica/perfil para {user.id}: {e}")
         return jsonify({'error': 'Erro ao configurar conta. Contate o suporte.'}), 500
 
+    # Não emite token enquanto o e-mail não foi confirmado: caso contrário
+    # qualquer pessoa cria uma clínica + conta admin com o e-mail de terceiros e
+    # já sai autenticada. Com confirmação exigida, o usuário confirma pelo link
+    # recebido e entra pelo /login normal.
+    if Config.REQUIRE_EMAIL_CONFIRMATION and not getattr(user, 'email_confirmed_at', None):
+        return jsonify({
+            'message': 'Cadastro criado. Confirme o e-mail enviado para ativar o acesso.',
+            'email_confirmation_required': True,
+            'user': {
+                'id': user.id,
+                'email': email,
+                'clinica_id': clinica['id'],
+                'role': 'admin',
+                'nome_completo': nome,
+            },
+            'clinica': clinica,
+        }), 201
+
     token = create_token({'id': user.id, 'email': email})
 
     return jsonify({

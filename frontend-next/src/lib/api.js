@@ -310,8 +310,8 @@ export const getProntuarioById = (id) => {
 };
 
 export const createProntuario = (data) => {
-  console.log('🌐 [API] createProntuario - Dados:', data);
-  console.log('🌐 [API] createProntuario - URL:', `${API_URL}/prontuarios`);
+  // Não logar `data`: é conteúdo clínico do paciente e o console fica acessível
+  // em produção.
   return request('/prontuarios', {
     method: 'POST',
     body: JSON.stringify(data),
