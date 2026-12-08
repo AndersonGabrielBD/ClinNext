@@ -1,24 +1,10 @@
-// Auth utilities
-// Gerenciamento de autenticação e token
-
-// ============================================================================
-// TOKEN MANAGEMENT
-// ============================================================================
-
-export function getToken() {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('auth_token');
-}
-
-export function setToken(token) {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem('auth_token', token);
-}
-
-export function removeToken() {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem('auth_token');
-}
+// Auth utilities — leitura do usuário/permissões a partir do localStorage.
+//
+// ATENÇÃO: o token NÃO é gerenciado aqui. Quem grava/lê/limpa o token é o
+// AuthContext (chave 'token') junto com lib/api.js. Este arquivo já teve um
+// getToken/setToken/removeToken/logout usando a chave 'auth_token', que nunca
+// batia com a real — um logout() por aqui limpava a chave errada e deixava a
+// sessão de pé. Foram removidos; não reintroduza um segundo dono do token.
 
 // ============================================================================
 // USER MANAGEMENT
@@ -52,39 +38,6 @@ export function removeUser() {
 export function getClinicaId() {
   const user = getUser();
   return user?.clinica_id || null;
-}
-
-// ============================================================================
-// AUTH STATE
-// ============================================================================
-
-export function isAuthenticated() {
-  return getToken() !== null;
-}
-
-export function requireAuth() {
-  if (!isAuthenticated() && typeof window !== 'undefined') {
-    window.location.href = '/login';
-  }
-}
-
-// ============================================================================
-// LOGOUT
-// ============================================================================
-
-export function clearAuth() {
-  removeToken();
-  removeUser();
-}
-
-export function logout() {
-  clearAuth();
-  
-  // Limpar também o cache
-  if (typeof window !== 'undefined') {
-    localStorage.clear();
-    window.location.href = '/login';
-  }
 }
 
 // ============================================================================

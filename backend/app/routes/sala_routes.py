@@ -2,6 +2,9 @@
 from flask import Blueprint, request, jsonify
 from app.utils.jwt_utils import require_auth, require_roles, get_current_user
 from app.repositories.base_repository import BaseRepository
+import logging
+
+logger = logging.getLogger(__name__)
 
 sala_bp = Blueprint('salas', __name__)
 
@@ -28,7 +31,8 @@ def get_salas():
         return jsonify(salas), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[SALA] Erro inesperado em get_salas')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @sala_bp.route('/<sala_id>', methods=['GET'])
@@ -49,7 +53,8 @@ def get_sala(sala_id):
         return jsonify(sala), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[SALA] Erro inesperado em get_sala')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @sala_bp.route('', methods=['POST'])
@@ -79,7 +84,8 @@ def create_sala():
         return jsonify(nova_sala), 201
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[SALA] Erro inesperado em create_sala')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @sala_bp.route('/<sala_id>', methods=['PUT'])
@@ -108,7 +114,8 @@ def update_sala(sala_id):
         return jsonify(sala_atualizada), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[SALA] Erro inesperado em update_sala')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @sala_bp.route('/<sala_id>', methods=['DELETE'])
@@ -133,4 +140,5 @@ def delete_sala(sala_id):
         return jsonify({'message': 'Sala removida com sucesso'}), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[SALA] Erro inesperado em delete_sala')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

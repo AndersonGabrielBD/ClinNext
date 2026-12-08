@@ -1,6 +1,5 @@
 # filepath: backend/app/routes/agendamento_routes.py
 import logging
-import traceback
 
 from flask import Blueprint, request, jsonify
 from app.utils.jwt_utils import require_auth, require_roles, get_current_user
@@ -47,7 +46,34 @@ def _validate_profissional_para_agenda(client, clinica_id: str, profissional_id:
 
 def _is_agendamento_overlap_db_error(msg: str) -> bool:
     m = (msg or '').lower()
-    return '23p01' in m or 'exclusion' in m or 'overlap' in m or 'agendamentos_profissional_horario_excl' in m
+    return (
+        '23p01' in m
+        or 'exclusion' in m
+        or 'overlap' in m
+        or 'agendamentos_profissional_horario_excl' in m
+        or 'agendamentos_sala_horario_excl' in m
+    )
+
+
+def _overlap_conflict_response(msg: str):
+    """
+    Traduz a violação de EXCLUDE em 409, dizendo QUAL recurso conflitou.
+
+    Há duas constraints de sobreposição (profissional e sala). Sem distinguir,
+    a recepção via sempre "profissional já tem agendamento" mesmo quando o
+    choque era de sala, e remarcava a coisa errada.
+    """
+    recurso = 'sala' if 'agendamentos_sala_horario_excl' in (msg or '').lower() else 'profissional'
+    mensagens = {
+        'sala': 'Esta sala já está ocupada neste horário',
+        'profissional': 'Profissional já tem agendamento neste horário',
+    }
+    return jsonify({
+        'error': 'Conflito de horário',
+        'conflito': recurso,
+        'message': mensagens[recurso],
+    }), 409
+
 
 _AGENDAMENTOS_SELECT_EMBEDS = """
     id, data_agendamento, horario_inicio, horario_fim, status, tipo_atendimento, observacoes,
@@ -264,8 +290,8 @@ def get_agendamentos():
         return jsonify(agendamentos), 200
 
     except Exception as e:
-        logger.error(f"[AGENDAMENTO] Erro ao listar: {traceback.format_exc()}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[AGENDAMENTO] Erro inesperado em get_agendamentos')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @agendamento_bp.route('/<agendamento_id>', methods=['GET'])
@@ -291,7 +317,8 @@ def get_agendamento(agendamento_id):
         return jsonify(agendamento), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[AGENDAMENTO] Erro inesperado em get_agendamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @agendamento_bp.route('', methods=['POST'])
@@ -366,16 +393,14 @@ def create_agendamento():
         if 'data_futura' in error_str or '23514' in error_str:
             return jsonify({'error': 'Não é possível agendar em datas passadas'}), 400
         elif _is_agendamento_overlap_db_error(error_str):
-            return jsonify({
-                'error': 'Conflito de horário',
-                'message': 'Profissional já tem agendamento neste horário',
-            }), 409
+            return _overlap_conflict_response(error_str)
         elif 'unique constraint' in error_str.lower():
             return jsonify({'error': 'Este agendamento já existe'}), 400
         elif 'foreign key' in error_str.lower():
             return jsonify({'error': 'Paciente ou profissional inválido'}), 400
         
-        return jsonify({'error': error_str}), 500
+        logger.exception('[AGENDAMENTO] Erro inesperado em create_agendamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @agendamento_bp.route('/<agendamento_id>', methods=['PUT'])
@@ -438,16 +463,14 @@ def update_agendamento(agendamento_id):
         if 'data_futura' in error_str or '23514' in error_str:
             return jsonify({'error': 'Não é possível agendar em datas passadas'}), 400
         elif _is_agendamento_overlap_db_error(error_str):
-            return jsonify({
-                'error': 'Conflito de horário',
-                'message': 'Profissional já tem agendamento neste horário',
-            }), 409
+            return _overlap_conflict_response(error_str)
         elif 'unique constraint' in error_str.lower():
             return jsonify({'error': 'Este agendamento já existe'}), 400
         elif 'foreign key' in error_str.lower():
             return jsonify({'error': 'Paciente ou profissional inválido'}), 400
         
-        return jsonify({'error': error_str}), 500
+        logger.exception('[AGENDAMENTO] Erro inesperado em update_agendamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @agendamento_bp.route('/<agendamento_id>', methods=['DELETE'])
@@ -465,7 +488,8 @@ def delete_agendamento(agendamento_id):
         return jsonify({'message': 'Agendamento cancelado'}), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[AGENDAMENTO] Erro inesperado em delete_agendamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @agendamento_bp.route('/cancelar-recorrencia', methods=['PUT'])
@@ -521,10 +545,9 @@ def cancelar_recorrencia():
 
         return jsonify({'message': f'{len(ids)} agendamento(s) cancelado(s)', 'cancelados': len(ids)}), 200
 
-    except Exception as e:
-        import logging
-        logging.getLogger(__name__).error(f'[RECORRENCIA] Erro ao cancelar: {e}')
-        return jsonify({'error': str(e)}), 500
+    except Exception:
+        logger.exception('[RECORRENCIA] Erro ao cancelar')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @agendamento_bp.route('/export-pdf', methods=['GET'])
@@ -643,7 +666,5 @@ def export_agenda_pdf():
         )
         
     except Exception as e:
-        logger.error(f"❌ [PDF] Erro ao exportar agenda: {str(e)}")
-        import traceback
-        logger.error(f"❌ [PDF] Traceback: {traceback.format_exc()}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ [PDF] Erro ao exportar agenda: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

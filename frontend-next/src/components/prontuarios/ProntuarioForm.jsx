@@ -5,7 +5,9 @@ import { prontuarioService } from '@/services/prontuarioService'
 import { pacienteService } from '@/services/pacienteService'
 import { profissionalService } from '@/services/profissionalService'
 import { getUserRole } from '@/utils/auth'
+import { prontuarioSchema, primeiroErro } from '@/lib/validation'
 import Button from '@/components/common/Button'
+import { logger } from '@/lib/logger'
 
 export default function ProntuarioForm({ 
   prontuario, 
@@ -47,7 +49,7 @@ export default function ProntuarioForm({
       
       setPacientes(data)
     } catch (error) {
-      console.error('Erro ao carregar pacientes:', error)
+      logger.error('Erro ao carregar pacientes:', error)
     }
   }
 
@@ -55,36 +57,29 @@ export default function ProntuarioForm({
     e.preventDefault()
     setError('')
 
-    console.log('📝 [FORM] Iniciando submit do formulário')
-    console.log('📝 [FORM] Dados do formulário:', formData)
-
-    if (!formData.paciente_id || !formData.titulo) {
-      const errorMsg = 'Paciente e título são obrigatórios'
-      console.error('❌ [FORM] Validação falhou:', errorMsg)
-      setError(errorMsg)
+    // Sem console.log do formData aqui: são dados clínicos do paciente, e o
+    // console fica visível em produção (devtools, extensões, ferramentas de
+    // crash reporting que capturam o histórico do console).
+    const erroValidacao = primeiroErro(prontuarioSchema, formData)
+    if (erroValidacao) {
+      setError(erroValidacao)
       return
     }
 
     try {
       setLoading(true)
-      console.log('📝 [FORM] Enviando para o service...')
 
       if (prontuario) {
-        console.log('📝 [FORM] Atualizando prontuário:', prontuario.id)
         await prontuarioService.update(prontuario.id, formData)
       } else {
-        console.log('📝 [FORM] Criando novo prontuário')
-        const result = await prontuarioService.create(formData)
-        console.log('✅ [FORM] Prontuário criado:', result)
+        await prontuarioService.create(formData)
       }
 
-      console.log('✅ [FORM] Operação concluída com sucesso')
       onSuccess()
     } catch (err) {
-      console.error('❌ [FORM] Erro ao salvar:', err)
-      console.error('❌ [FORM] Mensagem:', err.message)
-      console.error('❌ [FORM] Stack:', err.stack)
-      console.error('❌ [FORM] Response:', err.response)
+      if (process.env.NODE_ENV !== 'production') {
+        logger.error('[ProntuarioForm] Erro ao salvar:', err)
+      }
       setError(err.message || 'Erro ao salvar prontuário')
     } finally {
       setLoading(false)
@@ -102,13 +97,13 @@ export default function ProntuarioForm({
       {/* Paciente e Título */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="lg:col-span-2">
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
+          <label className="mb-1.5 block text-13 font-semibold text-secondary">
             Paciente *
           </label>
           <select
             value={formData.paciente_id}
             onChange={(e) => setFormData({ ...formData, paciente_id: e.target.value })}
-            className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+            className="input-field"
             required
             disabled={!!prontuario}
           >
@@ -122,14 +117,14 @@ export default function ProntuarioForm({
         </div>
 
         <div className="lg:col-span-2">
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
+          <label className="mb-1.5 block text-13 font-semibold text-secondary">
             Título do Prontuário *
           </label>
           <input
             type="text"
             value={formData.titulo}
             onChange={(e) => setFormData({ ...formData, titulo: e.target.value })}
-            className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+            className="input-field"
             placeholder="Ex: Avaliação Inicial, Seguimento Mensal, etc."
             required
           />
@@ -138,56 +133,56 @@ export default function ProntuarioForm({
 
       {/* Descrição */}
       <div>
-        <label className="block text-sm font-medium text-neutral-700 mb-2">
+        <label className="mb-1.5 block text-13 font-semibold text-secondary">
           Descrição
         </label>
         <textarea
           value={formData.descricao}
           onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
           rows={3}
-          className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+          className="input-field"
           placeholder="Descrição geral do prontuário..."
         />
       </div>
 
       {/* Queixas */}
       <div>
-        <label className="block text-sm font-medium text-neutral-700 mb-2">
+        <label className="mb-1.5 block text-13 font-semibold text-secondary">
           Queixas
         </label>
         <textarea
           value={formData.queixas}
           onChange={(e) => setFormData({ ...formData, queixas: e.target.value })}
           rows={4}
-          className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+          className="input-field"
           placeholder="Descreva as queixas principais do paciente..."
         />
       </div>
 
       {/* Diagnóstico Preliminar */}
       <div>
-        <label className="block text-sm font-medium text-neutral-700 mb-2">
+        <label className="mb-1.5 block text-13 font-semibold text-secondary">
           Diagnóstico Preliminar
         </label>
         <textarea
           value={formData.diagnostico_preliminar}
           onChange={(e) => setFormData({ ...formData, diagnostico_preliminar: e.target.value })}
           rows={3}
-          className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+          className="input-field"
           placeholder="Diagnóstico inicial do paciente..."
         />
       </div>
 
       {/* Histórico Clínico */}
       <div>
-        <label className="block text-sm font-medium text-neutral-700 mb-2">
+        <label className="mb-1.5 block text-13 font-semibold text-secondary">
           Histórico Clínico
         </label>
         <textarea
           value={formData.historico_clinico}
           onChange={(e) => setFormData({ ...formData, historico_clinico: e.target.value })}
           rows={4}
-          className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+          className="input-field"
           placeholder="Histórico médico relevante, cirurgias anteriores, condições preexistentes..."
         />
       </div>
@@ -195,27 +190,27 @@ export default function ProntuarioForm({
       {/* Alergias e Medicações */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
+          <label className="mb-1.5 block text-13 font-semibold text-secondary">
             Alergias
           </label>
           <textarea
             value={formData.alergias}
             onChange={(e) => setFormData({ ...formData, alergias: e.target.value })}
             rows={3}
-            className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+            className="input-field"
             placeholder="Liste as alergias conhecidas..."
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
+          <label className="mb-1.5 block text-13 font-semibold text-secondary">
             Medicações em Uso
           </label>
           <textarea
             value={formData.medicacoes}
             onChange={(e) => setFormData({ ...formData, medicacoes: e.target.value })}
             rows={3}
-            className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+            className="input-field"
             placeholder="Medicações atuais do paciente..."
           />
         </div>

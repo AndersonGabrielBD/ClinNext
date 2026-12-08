@@ -5,7 +5,7 @@ from werkzeug.utils import secure_filename
 from app.utils.jwt_utils import require_auth, require_roles, get_current_user
 from app.services.relatorio_service import RelatorioService
 from app.utils.audit import log_access
-from app.utils.tenant_query import TenantResourceNotFound
+from app.utils.tenant_query import TenantResourceNotFound, ids_belong_to_tenant
 from io import BytesIO
 
 logger = logging.getLogger(__name__)
@@ -20,10 +20,45 @@ ALLOWED_MIMETYPES = {
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 }
 
+MAX_UPLOAD_BYTES = 16 * 1024 * 1024  # alinhado com Config.MAX_FILE_SIZE
+
+# Assinaturas (magic bytes) das extensões aceitas. A extensão do nome do
+# arquivo e o Content-Type são informados pelo cliente e podem ser forjados;
+# só o conteúdo real diz o que o arquivo é.
+_MAGIC_POR_EXTENSAO = {
+    'pdf': (b'%PDF-',),
+    # .doc = OLE2 Compound File; .docx = ZIP (OOXML)
+    'doc': (b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1',),
+    'docx': (b'PK\x03\x04', b'PK\x05\x06', b'PK\x07\x08'),
+}
+
+_MIMETYPE_POR_EXTENSAO = {
+    'pdf': 'application/pdf',
+    'doc': 'application/msword',
+    'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+}
+
+
+def _extensao(filename: str) -> str:
+    return filename.rsplit('.', 1)[1].lower() if '.' in filename else ''
+
 
 def allowed_file(filename):
-    """Verifica se o arquivo é permitido"""
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+    """Verifica se a extensão declarada é permitida (primeira barreira, fraca)."""
+    return '.' in filename and _extensao(filename) in ALLOWED_EXTENSIONS
+
+
+def conteudo_confere_extensao(file_content: bytes, filename: str) -> bool:
+    """
+    Confirma que os bytes iniciais batem com a extensão declarada.
+
+    Impede que um executável/script seja enviado como "laudo.pdf" e depois
+    servido de volta no download com Content-Type de PDF.
+    """
+    assinaturas = _MAGIC_POR_EXTENSAO.get(_extensao(filename))
+    if not assinaturas:
+        return False
+    return any(file_content.startswith(sig) for sig in assinaturas)
 
 
 @relatorios_bp.route('', methods=['GET'])
@@ -57,8 +92,8 @@ def listar_relatorios():
         return jsonify(relatorios), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao listar relatórios: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao listar relatórios: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @relatorios_bp.route('/<relatorio_id>', methods=['GET'])
@@ -85,8 +120,8 @@ def buscar_relatorio(relatorio_id):
     except TenantResourceNotFound as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"❌ Erro ao buscar relatório: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao buscar relatório: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @relatorios_bp.route('', methods=['POST'])
@@ -136,10 +171,34 @@ def criar_relatorio():
         # Ler conteúdo do arquivo
         filename = secure_filename(file.filename)
         file_content = file.read()
-        tipo_arquivo = file.content_type
-        
-        # Criar relatório
+
+        if len(file_content) > MAX_UPLOAD_BYTES:
+            return jsonify({
+                'error': f'Arquivo excede o limite de {MAX_UPLOAD_BYTES // (1024 * 1024)}MB'
+            }), 413
+
+        if not file_content:
+            return jsonify({'error': 'Arquivo vazio'}), 400
+
+        if not conteudo_confere_extensao(file_content, filename):
+            return jsonify({
+                'error': 'O conteúdo do arquivo não corresponde à extensão informada.'
+            }), 400
+
+        # Deriva o mimetype da extensão já validada contra os magic bytes, em vez
+        # de confiar no Content-Type enviado pelo cliente (que volta no download).
+        tipo_arquivo = _MIMETYPE_POR_EXTENSAO[_extensao(filename)]
+
+        # Paciente e profissional precisam ser da clínica do usuário (o backend
+        # usa service_role, sem RLS). Checado antes do upload para não deixar
+        # arquivo órfão no Storage.
         service = RelatorioService()
+        if not ids_belong_to_tenant(service.supabase, 'pacientes', paciente_id, clinica_id):
+            return jsonify({'error': 'Paciente não encontrado'}), 404
+        if not ids_belong_to_tenant(service.supabase, 'usuarios', profissional_id, clinica_id):
+            return jsonify({'error': 'Profissional não encontrado'}), 404
+
+        # Criar relatório
         relatorio = service.criar_relatorio(
             clinica_id=clinica_id,
             paciente_id=paciente_id,
@@ -155,8 +214,8 @@ def criar_relatorio():
         return jsonify(relatorio), 201
         
     except Exception as e:
-        logger.error(f"❌ Erro ao criar relatório: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao criar relatório: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @relatorios_bp.route('/<relatorio_id>/download', methods=['GET'])
@@ -195,8 +254,8 @@ def download_relatorio(relatorio_id):
     except TenantResourceNotFound as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"❌ Erro ao fazer download: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao fazer download: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @relatorios_bp.route('/<relatorio_id>', methods=['PUT'])
@@ -227,8 +286,8 @@ def atualizar_relatorio(relatorio_id):
     except TenantResourceNotFound as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"❌ Erro ao atualizar relatório: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao atualizar relatório: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @relatorios_bp.route('/<relatorio_id>', methods=['DELETE'])
@@ -256,8 +315,8 @@ def excluir_relatorio(relatorio_id):
     except TenantResourceNotFound as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"❌ Erro ao excluir relatório: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao excluir relatório: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @relatorios_bp.route('/<relatorio_id>/restaurar', methods=['POST'])
@@ -276,5 +335,5 @@ def restaurar_relatorio(relatorio_id):
     except TenantResourceNotFound as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"❌ Erro ao restaurar relatório: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao restaurar relatório: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

@@ -28,6 +28,8 @@ import {
   Wallet,
 } from 'lucide-react'
 import ResponsiveTable from '@/components/common/ResponsiveTable'
+import { logger } from '@/lib/logger'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 
 const formatCurrency = (value) => {
   if (!value && value !== 0) return 'R$ 0,00'
@@ -184,7 +186,7 @@ export default function PacotesPage() {
         setTipos(tiposRes.value)
       } else {
         if (tiposRes.status === 'rejected') {
-          console.error('[pacotes] getTipos', tiposRes.reason)
+          logger.error('[pacotes] getTipos', tiposRes.reason)
           showToast(tiposRes.reason?.message || 'Erro ao carregar tipos de profissional', 'error')
         } else {
           setTipos([])
@@ -193,17 +195,17 @@ export default function PacotesPage() {
       if (ativosRes.status === 'fulfilled' && Array.isArray(ativosRes.value)) {
         setPacotesAtivos(ativosRes.value)
       } else if (ativosRes.status === 'rejected') {
-        console.error('[pacotes] getAll(true)', ativosRes.reason)
+        logger.error('[pacotes] getAll(true)', ativosRes.reason)
       }
       if (inativosRes.status === 'fulfilled' && Array.isArray(inativosRes.value)) {
         setPacotesInativos(inativosRes.value)
       } else if (inativosRes.status === 'rejected') {
-        console.error('[pacotes] getAll(false)', inativosRes.reason)
+        logger.error('[pacotes] getAll(false)', inativosRes.reason)
       }
       if (statsRes.status === 'fulfilled' && statsRes.value) {
         setEstatisticas(statsRes.value)
       } else if (statsRes.status === 'rejected') {
-        console.error('[pacotes] getEstatisticas', statsRes.reason)
+        logger.error('[pacotes] getEstatisticas', statsRes.reason)
       }
       try { localStorage.removeItem('pacotes_refresh_needed') } catch (_) {}
     } finally {
@@ -608,7 +610,7 @@ export default function PacotesPage() {
         <div className="w-20 h-20 rounded-2xl bg-red-50 flex items-center justify-center mb-4">
           <ShieldX className="w-10 h-10 text-red-500" />
         </div>
-        <h2 className="text-xl font-bold text-neutral-900 mb-2">Acesso Negado</h2>
+        <h2 className="text-xl font-bold text-foreground mb-2">Acesso Negado</h2>
         <p className="text-neutral-500 mb-4">Você não tem permissão para acessar esta página.</p>
         <p className="text-sm text-neutral-400">Redirecionando...</p>
       </div>
@@ -637,7 +639,7 @@ export default function PacotesPage() {
           {abaAtiva === 'tipos' && (
             <button
               onClick={() => handleAbrirModalTipo()}
-              className="flex items-center gap-2 px-4 py-2.5 bg-primary-500 text-white text-sm font-semibold rounded-xl hover:bg-primary-600 transition-all shadow-sm"
+              className="flex items-center gap-2 px-4 py-2.5 bg-primary-500 text-white text-sm font-semibold rounded-xl hover:bg-primary-600 transition-all"
             >
               <Plus className="w-4 h-4 flex-shrink-0" />
               <span className="hidden sm:inline">Novo Tipo</span>
@@ -646,7 +648,7 @@ export default function PacotesPage() {
           {abaAtiva === 'ativos' && (
             <button
               onClick={() => handleAbrirModalPacote()}
-              className="flex items-center gap-2 px-4 py-2.5 bg-primary-500 text-white text-sm font-semibold rounded-xl hover:bg-primary-600 transition-all shadow-sm"
+              className="flex items-center gap-2 px-4 py-2.5 bg-primary-500 text-white text-sm font-semibold rounded-xl hover:bg-primary-600 transition-all"
             >
               <Plus className="w-4 h-4 flex-shrink-0" />
               <span className="hidden sm:inline">Novo Pacote</span>
@@ -656,7 +658,7 @@ export default function PacotesPage() {
       </div>
 
       {/* Tabs */}
-      <div className="bg-white rounded-2xl shadow-card border border-neutral-100 p-1.5 flex gap-1">
+      <div className="bg-surface rounded-2xl border border-border-subtle p-1.5 flex gap-1">
         {[
           { id: 'tipos', label: 'Tipos e Valores', icon: Layers },
           { id: 'ativos', label: 'Ativos', icon: Package },
@@ -666,8 +668,8 @@ export default function PacotesPage() {
             key={id}
             onClick={() => setAbaAtiva(id)}
             className={`flex-1 px-2 sm:px-4 py-3 text-xs sm:text-sm font-semibold rounded-xl transition-all flex items-center justify-center gap-1 sm:gap-2 ${
-              abaAtiva === id ? 'bg-primary-500 text-white shadow-sm' : 'text-neutral-600 hover:bg-neutral-50'
-            }`}
+ abaAtiva === id ? 'bg-primary-500 text-white' : 'text-neutral-600 hover:bg-neutral-50'
+ }`}
           >
             <Icon className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
             <span>{label}</span>
@@ -694,7 +696,7 @@ export default function PacotesPage() {
             )}
           </div>
 
-          <div className="bg-white rounded-2xl shadow-card border border-neutral-100 overflow-hidden">
+          <div className="bg-surface rounded-2xl border border-border-subtle overflow-hidden">
             {tiposFiltrados.length === 0 ? (
               <div className="text-center py-16 text-neutral-500">
                 <div className="w-16 h-16 rounded-2xl bg-neutral-100 flex items-center justify-center mx-auto mb-4">
@@ -706,7 +708,7 @@ export default function PacotesPage() {
             ) : (
               <>
                 {/* Mobile */}
-                <div className="divide-y divide-neutral-100 lg:hidden">
+                <div className="divide-y divide-border-subtle lg:hidden">
                   {tiposFiltrados.map(tipo => (
                     <div key={tipo.id} className="p-4 space-y-1">
                       <div className="flex items-start justify-between gap-3">
@@ -715,7 +717,7 @@ export default function PacotesPage() {
                             <Layers className="w-5 h-5 text-primary-600" />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-bold text-neutral-900">{tipo.nome}</p>
+                            <p className="text-sm font-bold text-foreground">{tipo.nome}</p>
                             {tipo.profissional_nome && (
                               <div className="flex items-center gap-1 mt-0.5">
                                 <UserCircle className="w-3.5 h-3.5 text-neutral-400 flex-shrink-0" />
@@ -735,7 +737,7 @@ export default function PacotesPage() {
                 </div>
                 {/* Desktop */}
                 <ResponsiveTable className="hidden lg:block">
-                  <table className="min-w-full divide-y divide-neutral-100">
+                  <table className="min-w-full divide-y divide-border-subtle">
                     <thead className="bg-neutral-50/80">
                       <tr>
                         <th className="px-4 py-3 text-left text-xs font-bold text-neutral-600 uppercase tracking-wide">Tipo / Categoria</th>
@@ -744,10 +746,10 @@ export default function PacotesPage() {
                         <th className="px-4 py-3 text-left text-xs font-bold text-neutral-600 uppercase tracking-wide">Ações</th>
                       </tr>
                     </thead>
-                    <tbody className="bg-white divide-y divide-neutral-50">
+                    <tbody className="bg-surface divide-y divide-border-subtle">
                       {tiposFiltrados.map(tipo => (
                         <tr key={tipo.id} className="hover:bg-neutral-50/50 transition-colors">
-                          <td className="px-4 py-3.5 text-sm font-semibold text-neutral-900">{tipo.nome}</td>
+                          <td className="px-4 py-3.5 text-sm font-semibold text-foreground">{tipo.nome}</td>
                           <td className="px-4 py-3.5 text-sm text-neutral-600">
                             {tipo.profissional_nome ? (
                               <div className="flex items-center gap-1.5">
@@ -794,7 +796,7 @@ export default function PacotesPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide mb-0.5 truncate">{label}</p>
-                      <p className={`font-bold text-neutral-900 ${isText ? 'text-sm truncate' : 'text-xl'}`}>{value}</p>
+                      <p className={`font-bold text-foreground ${isText ? 'text-sm truncate' : 'text-xl'}`}>{value}</p>
                     </div>
                   </div>
                 </div>
@@ -808,7 +810,7 @@ export default function PacotesPage() {
 
             if (!lista.length) {
               return (
-                <div className="bg-white rounded-2xl shadow-card border border-neutral-100 text-center py-16">
+                <div className="bg-surface rounded-2xl border border-border-subtle text-center py-16">
                   <div className="w-16 h-16 rounded-2xl bg-neutral-100 flex items-center justify-center mx-auto mb-4">
                     <Package className="w-8 h-8 text-neutral-400" />
                   </div>
@@ -825,22 +827,22 @@ export default function PacotesPage() {
                   const usedSessoes = (pacote.itens || []).reduce((s, it) => s + (it.sessoes_utilizadas || 0), 0)
 
                   return (
-                    <div key={pacote.id} className="bg-white rounded-2xl border border-neutral-100 shadow-card overflow-hidden hover:shadow-card-hover transition-all group">
+                    <div key={pacote.id} className="bg-surface rounded-2xl border border-border-subtle overflow-hidden transition-all group">
                       {/* Card header */}
                       <div className="flex items-start gap-3 p-5 pb-3">
-                        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center flex-shrink-0 text-white font-bold text-sm">
+                        <div className="bg-primary-500 w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 text-white font-bold text-sm">
                           {(pacote.paciente_nome || 'P').split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h3 className="text-sm font-bold text-neutral-900 truncate">{pacote.paciente_nome}</h3>
+                          <h3 className="text-sm font-bold text-foreground truncate">{pacote.paciente_nome}</h3>
                           <div className="flex items-center gap-2 mt-1">
-                            <span className="text-lg font-bold text-neutral-900">{formatCurrency(pacote.valor_total)}</span>
+                            <span className="text-lg font-bold text-foreground">{formatCurrency(pacote.valor_total)}</span>
                             {isAtivos && (
-                              <span className={`text-[10px] px-2 py-0.5 rounded-lg font-bold uppercase
-                                ${pacote.status === 'pago' ? 'bg-green-50 text-green-700' :
-                                  pacote.status === 'parcial' ? 'bg-orange-50 text-orange-700' :
-                                  pacote.status === 'pendente' ? 'bg-yellow-50 text-yellow-700' :
-                                  'bg-neutral-100 text-neutral-600'}`}>
+                              <span className={`text-xs px-2 py-0.5 rounded-lg font-bold uppercase
+ ${pacote.status === 'pago' ? 'bg-green-50 text-green-700' :
+ pacote.status === 'parcial' ? 'bg-orange-50 text-orange-700' :
+ pacote.status === 'pendente' ? 'bg-yellow-50 text-yellow-700' :
+ 'bg-neutral-100 text-neutral-600'}`}>
                                 {pacote.status === 'pendente' ? 'Pendente' : pacote.status === 'pago' ? 'Pago' : pacote.status === 'parcial' ? 'Parcial' : pacote.status}
                               </span>
                             )}
@@ -907,7 +909,7 @@ export default function PacotesPage() {
                       )}
 
                       {/* Actions */}
-                      <div className="flex flex-wrap items-center gap-1.5 px-4 py-3 border-t border-neutral-50 rounded-b-2xl">
+                      <div className="flex flex-wrap items-center gap-1.5 px-4 py-3 border-t border-border-subtle rounded-b-2xl">
                         {isAtivos ? (
                           <>
                             <button onClick={() => handleAbrirModalPacote(pacote)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary-700 bg-primary-50 rounded-lg hover:bg-primary-100 transition-colors">
@@ -959,15 +961,15 @@ export default function PacotesPage() {
 
       {/* ── MODAL: NOVO/EDITAR TIPO */}
       {showModalTipo && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fade-in" onClick={() => setShowModalTipo(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm animate-scale-in" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-5 border-b border-neutral-100">
-              <h2 className="text-base font-bold text-neutral-900">{selectedTipo ? 'Editar tipo' : 'Novo tipo de profissional'}</h2>
+        <div className="fixed inset-0 bg-overlay/40 flex items-center justify-center z-50 p-4 animate-fade-in" onClick={() => setShowModalTipo(false)}>
+          <div className="bg-surface rounded-2xl shadow-modal w-full max-w-sm animate-scale-in" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-5 border-b border-border-subtle">
+              <h2 className="text-base font-bold text-foreground">{selectedTipo ? 'Editar tipo' : 'Novo tipo de profissional'}</h2>
               <button onClick={() => setShowModalTipo(false)} className="p-2 hover:bg-neutral-100 rounded-xl transition-colors"><X className="w-5 h-5 text-neutral-400" /></button>
             </div>
             <form onSubmit={handleSalvarTipo} className="p-5 space-y-4">
               <div>
-                <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Tipo / Categoria <span className="text-red-500">*</span></label>
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">Tipo / Categoria <span className="text-red-500">*</span></label>
                 <input type="text" value={tipoNome} onChange={e => setTipoNome(e.target.value)} placeholder="Ex: Fonoaudiologia, Fisioterapia..." required className="input-field" />
               </div>
               <div>
@@ -977,7 +979,7 @@ export default function PacotesPage() {
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-neutral-400" />
                   <input type="text" value={buscaProfissionalTipo} onChange={e => { setBuscaProfissionalTipo(e.target.value); if (!e.target.value) setTipoProfissionalId('') }} placeholder="Pesquisar profissional..." className="input-field pl-8" />
                 </div>
-                <div className="max-h-36 overflow-y-auto border border-neutral-200 rounded-xl">
+                <div className="max-h-36 overflow-y-auto border border-border rounded-xl">
                   {loadingModal ? (
                     <div className="flex items-center justify-center py-4">
                       <div className="animate-spin rounded-full h-5 w-5 border-2 border-primary-600 border-t-transparent" />
@@ -988,7 +990,7 @@ export default function PacotesPage() {
                         Nenhum (tipo genérico)
                       </button>
                       {profissionaisFiltradosTipo.map(p => (
-                        <button key={p.id} type="button" onClick={() => { setTipoProfissionalId(p.id); setBuscaProfissionalTipo(p.nome_completo) }} className={`w-full text-left px-3 py-2.5 text-sm transition-colors border-t border-neutral-100 ${tipoProfissionalId === p.id ? 'bg-primary-50 text-primary-700 font-semibold' : 'hover:bg-neutral-50 text-neutral-700'}`}>
+                        <button key={p.id} type="button" onClick={() => { setTipoProfissionalId(p.id); setBuscaProfissionalTipo(p.nome_completo) }} className={`w-full text-left px-3 py-2.5 text-sm transition-colors border-t border-border-subtle ${tipoProfissionalId === p.id ? 'bg-primary-50 text-primary-700 font-semibold' : 'hover:bg-neutral-50 text-neutral-700'}`}>
                           <p className="font-medium">{p.nome_completo}</p>
                           <p className="text-xs text-neutral-500 capitalize">{p.role}</p>
                         </button>
@@ -1001,12 +1003,12 @@ export default function PacotesPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Valor por sessão (R$) <span className="text-red-500">*</span></label>
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">Valor por sessão (R$) <span className="text-red-500">*</span></label>
                 <input type="number" step="0.01" min="0.01" value={tipoValorSessao} onChange={e => setTipoValorSessao(e.target.value)} placeholder="0,00" required className="input-field" />
               </div>
               <div className="flex gap-2 pt-2">
-                <button type="button" onClick={() => setShowModalTipo(false)} className="flex-1 px-4 py-2.5 border border-neutral-200 text-neutral-700 text-sm font-semibold rounded-xl hover:bg-neutral-50 transition-colors">Cancelar</button>
-                <button type="submit" className="flex-1 px-4 py-2.5 bg-primary-500 text-white text-sm font-semibold rounded-xl hover:bg-primary-600 transition-all shadow-sm">{selectedTipo ? 'Salvar' : 'Criar'}</button>
+                <button type="button" onClick={() => setShowModalTipo(false)} className="flex-1 px-4 py-2.5 border border-border text-neutral-700 text-sm font-semibold rounded-xl hover:bg-neutral-50 transition-colors">Cancelar</button>
+                <button type="submit" className="flex-1 px-4 py-2.5 bg-primary-500 text-white text-sm font-semibold rounded-xl hover:bg-primary-600 transition-all">{selectedTipo ? 'Salvar' : 'Criar'}</button>
               </div>
             </form>
           </div>
@@ -1015,10 +1017,10 @@ export default function PacotesPage() {
 
       {/* ── MODAL: NOVO/EDITAR PACOTE */}
       {showModalPacote && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fade-in" onClick={() => setShowModalPacote(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col animate-scale-in" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-5 border-b border-neutral-100 flex-shrink-0">
-              <h2 className="text-base font-bold text-neutral-900">
+        <div className="fixed inset-0 bg-overlay/40 flex items-center justify-center z-50 p-4 animate-fade-in" onClick={() => setShowModalPacote(false)}>
+          <div className="bg-surface rounded-2xl shadow-modal w-full max-w-2xl max-h-[92vh] flex flex-col animate-scale-in" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-5 border-b border-border-subtle flex-shrink-0">
+              <h2 className="text-base font-bold text-foreground">
                 {selectedPacote ? `Editar pacote — ${selectedPacote.paciente_nome}` : 'Novo pacote de sessões'}
               </h2>
               <button type="button" onClick={() => setShowModalPacote(false)} className="p-2 hover:bg-neutral-100 rounded-xl transition-colors"><X className="w-5 h-5 text-neutral-400" /></button>
@@ -1030,8 +1032,8 @@ export default function PacotesPage() {
                     type="button"
                     onClick={() => setAbaModalPacote('sessoes')}
                     className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 text-xs sm:text-sm font-semibold rounded-lg transition-all ${
-                      abaModalPacote === 'sessoes' ? 'bg-white text-primary-700 shadow-sm' : 'text-neutral-600 hover:text-neutral-800'
-                    }`}
+ abaModalPacote === 'sessoes' ? 'bg-surface text-primary-700' : 'text-neutral-600 hover:text-neutral-800'
+ }`}
                   >
                     <LayoutList className="w-4 h-4 flex-shrink-0" /> Sessões
                   </button>
@@ -1039,8 +1041,8 @@ export default function PacotesPage() {
                     type="button"
                     onClick={() => setAbaModalPacote('financeiro')}
                     className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 text-xs sm:text-sm font-semibold rounded-lg transition-all ${
-                      abaModalPacote === 'financeiro' ? 'bg-white text-primary-700 shadow-sm' : 'text-neutral-600 hover:text-neutral-800'
-                    }`}
+ abaModalPacote === 'financeiro' ? 'bg-surface text-primary-700' : 'text-neutral-600 hover:text-neutral-800'
+ }`}
                   >
                     <Wallet className="w-4 h-4 flex-shrink-0" /> Pagamento
                   </button>
@@ -1051,7 +1053,7 @@ export default function PacotesPage() {
               <>
               {!selectedPacote && (
                 <div>
-                  <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Paciente <span className="text-red-500">*</span></label>
+                  <label className="mb-1.5 block text-13 font-semibold text-secondary">Paciente <span className="text-red-500">*</span></label>
                   <select value={pacotePacienteId} onChange={e => setPacotePacienteId(e.target.value)} required className="select-field">
                     <option value="">Selecione o paciente</option>
                     {pacientes.map(p => <option key={p.id} value={p.id}>{p.nome_completo}</option>)}
@@ -1059,12 +1061,12 @@ export default function PacotesPage() {
                 </div>
               )}
               <div>
-                <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Profissionais e Sessões <span className="text-red-500">*</span></label>
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">Profissionais e Sessões <span className="text-red-500">*</span></label>
                 <div className="relative mb-2">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-neutral-400" />
                   <input type="text" value={buscaTipoModal} onChange={e => setBuscaTipoModal(e.target.value)} placeholder="Pesquisar profissional ou tipo..." className="input-field pl-8" />
                 </div>
-                <div className="space-y-1.5 max-h-52 overflow-y-auto border border-neutral-200 rounded-xl p-2">
+                <div className="space-y-1.5 max-h-52 overflow-y-auto border border-border rounded-xl p-2">
                   {tiposFiltradosModal.length === 0 ? (
                     <p className="text-sm text-neutral-400 text-center py-3">
                       {buscaTipoModal ? 'Nenhum resultado.' : 'Cadastre tipos na aba "Tipos e Valores" primeiro.'}
@@ -1074,10 +1076,10 @@ export default function PacotesPage() {
                     const selecionado = !!item
                     const vsExibido = selecionado && item.valor_sessao_snapshot != null ? item.valor_sessao_snapshot : tipo.valor_sessao
                     return (
-                      <div key={tipo.id} className={`flex items-center gap-3 p-2.5 rounded-xl border transition-colors ${selecionado ? 'border-primary-200 bg-primary-50' : 'border-neutral-100 bg-neutral-50 hover:bg-neutral-100'}`}>
-                        <input type="checkbox" checked={selecionado} onChange={() => handleToggleItemPacote(tipo.id)} className="w-4 h-4 accent-primary-600 flex-shrink-0" />
+                      <div key={tipo.id} className={`flex items-center gap-3 p-2.5 rounded-xl border transition-colors ${selecionado ? 'border-primary-200 bg-primary-50' : 'border-border-subtle bg-neutral-50 hover:bg-neutral-100'}`}>
+                        <input type="checkbox" checked={selecionado} onChange={() => handleToggleItemPacote(tipo.id)} className="w-4 h-4 accent-primary flex-shrink-0" />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-neutral-900 truncate">{tipo.profissional_nome || tipo.nome}</p>
+                          <p className="text-sm font-semibold text-foreground truncate">{tipo.profissional_nome || tipo.nome}</p>
                           <div className="flex items-center gap-1 flex-wrap">
                             {tipo.profissional_nome && <span className="text-xs text-neutral-500 bg-neutral-100 px-1.5 rounded-md">{tipo.nome}</span>}
                             <span className="text-xs text-primary-600 font-semibold">{formatCurrency(vsExibido)}/sessão</span>
@@ -1086,7 +1088,7 @@ export default function PacotesPage() {
                         {selecionado && (
                           <div className="flex items-center gap-1.5 flex-shrink-0">
                             <label className="text-xs text-neutral-500 whitespace-nowrap">Sessões:</label>
-                            <input type="number" min="1" value={item.quantidade_sessoes} onChange={e => handleAlterarQuantidadeItem(tipo.id, e.target.value)} className="w-14 px-2 py-1 text-xs border border-neutral-200 rounded-lg focus:ring-1 focus:ring-primary-500 outline-none" />
+                            <input type="number" min="1" value={item.quantidade_sessoes} onChange={e => handleAlterarQuantidadeItem(tipo.id, e.target.value)} className="w-14 px-2 py-1 text-xs border border-border rounded-lg focus:ring-1 focus:ring-primary/30 outline-none" />
                           </div>
                         )}
                       </div>
@@ -1104,13 +1106,13 @@ export default function PacotesPage() {
               )}
 
               {selectedPacote && abaModalPacote === 'financeiro' && (
-                <div className="space-y-4 rounded-2xl border border-neutral-200 bg-gradient-to-b from-neutral-50/80 to-white p-4 sm:p-5">
+                <div className="bg-neutral-50 space-y-4 rounded-2xl border border-border p-4 sm:p-5">
                   <p className="text-xs text-neutral-600 leading-relaxed">
                     Ajuste status, valores e formas de pagamento se algo foi registrado incorretamente (parcial, datas ou métodos).
                     Se alterar sessões na outra aba, o total do pacote muda — confira o valor quitado.
                   </p>
                   <div>
-                    <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Situação</label>
+                    <label className="mb-1.5 block text-13 font-semibold text-secondary">Situação</label>
                     <select
                       value={finStatus}
                       onChange={(e) => {
@@ -1139,7 +1141,7 @@ export default function PacotesPage() {
                     <>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-sm font-semibold text-neutral-700 mb-1.5">
+                          <label className="mb-1.5 block text-13 font-semibold text-secondary">
                             {finStatus === 'parcial' ? 'Valor já pago (R$)' : 'Valor pago / quitado (R$)'}
                           </label>
                           <input
@@ -1153,33 +1155,33 @@ export default function PacotesPage() {
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Forma de pagamento (entrada / única)</label>
+                          <label className="mb-1.5 block text-13 font-semibold text-secondary">Forma de pagamento (entrada / única)</label>
                           <select value={finMetodoPagamento} onChange={(e) => setFinMetodoPagamento(e.target.value)} className="select-field">
                             {METODOS_PAGAMENTO.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
                           </select>
                         </div>
                       </div>
                       <div>
-                        <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Data do 1º pagamento</label>
+                        <label className="mb-1.5 block text-13 font-semibold text-secondary">Data do 1º pagamento</label>
                         <input type="date" value={finDataPagamento} onChange={(e) => setFinDataPagamento(e.target.value)} className="input-field" />
-                        <p className="text-[11px] text-neutral-400 mt-1">Opcional; se vazio, o sistema usa a data atual ao salvar.</p>
+                        <p className="text-xs text-neutral-400 mt-1">Opcional; se vazio, o sistema usa a data atual ao salvar.</p>
                       </div>
                     </>
                   )}
                   {finStatus === 'parcial' && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-neutral-100">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-border-subtle">
                       <div>
-                        <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Forma prevista — saldo restante</label>
+                        <label className="mb-1.5 block text-13 font-semibold text-secondary">Forma prevista — saldo restante</label>
                         <select value={finMetodoRestante} onChange={(e) => setFinMetodoRestante(e.target.value)} className="select-field">
                           {METODOS_PAGAMENTO.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Data prevista — quitar restante</label>
+                        <label className="mb-1.5 block text-13 font-semibold text-secondary">Data prevista — quitar restante</label>
                         <input type="date" value={finDataPrevista} onChange={(e) => setFinDataPrevista(e.target.value)} className="input-field" required />
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Valor da 1ª parcela (opcional)</label>
+                        <label className="mb-1.5 block text-13 font-semibold text-secondary">Valor da 1ª parcela (opcional)</label>
                         <input
                           type="number"
                           step="0.01"
@@ -1193,22 +1195,22 @@ export default function PacotesPage() {
                     </div>
                   )}
                   {finStatus === 'pago' && (
-                    <div className="space-y-3 pt-1 border-t border-neutral-100">
+                    <div className="space-y-3 pt-1 border-t border-border-subtle">
                       <p className="text-xs font-semibold text-neutral-700">Registro em duas parcelas (opcional)</p>
-                      <p className="text-[11px] text-neutral-500">Preencha só se o pacote foi pago em duas vezes; informe valor da 1ª parcela menor que o total.</p>
+                      <p className="text-xs text-neutral-500">Preencha só se o pacote foi pago em duas vezes; informe valor da 1ª parcela menor que o total.</p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Valor 1ª parcela (R$)</label>
+                          <label className="mb-1.5 block text-13 font-semibold text-secondary">Valor 1ª parcela (R$)</label>
                           <input type="number" step="0.01" min="0" value={finValorEntrada} onChange={(e) => setFinValorEntrada(e.target.value)} className="input-field" placeholder="Vazio = pagamento único" />
                         </div>
                         <div>
-                          <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Forma 2ª parcela</label>
+                          <label className="mb-1.5 block text-13 font-semibold text-secondary">Forma 2ª parcela</label>
                           <select value={finMetodoComplemento} onChange={(e) => setFinMetodoComplemento(e.target.value)} className="select-field">
                             {METODOS_PAGAMENTO.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
                           </select>
                         </div>
                         <div className="sm:col-span-2">
-                          <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Data 2ª parcela</label>
+                          <label className="mb-1.5 block text-13 font-semibold text-secondary">Data 2ª parcela</label>
                           <input type="date" value={finDataComplemento} onChange={(e) => setFinDataComplemento(e.target.value)} className="input-field" />
                         </div>
                       </div>
@@ -1218,13 +1220,13 @@ export default function PacotesPage() {
               )}
 
               <div>
-                <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Observações</label>
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">Observações</label>
                 <textarea value={pacoteObservacoes} onChange={e => setPacoteObservacoes(e.target.value)} rows={2} placeholder="Opcional" className="input-field resize-none" />
               </div>
 
               <div className="flex gap-2 pt-2">
-                <button type="button" onClick={() => setShowModalPacote(false)} className="flex-1 px-4 py-2.5 border border-neutral-200 text-neutral-700 text-sm font-semibold rounded-xl hover:bg-neutral-50 transition-colors">Cancelar</button>
-                <button type="submit" className="flex-1 px-4 py-2.5 bg-primary-500 text-white text-sm font-semibold rounded-xl hover:bg-primary-600 transition-all shadow-sm">{selectedPacote ? 'Salvar' : 'Criar'}</button>
+                <button type="button" onClick={() => setShowModalPacote(false)} className="flex-1 px-4 py-2.5 border border-border text-neutral-700 text-sm font-semibold rounded-xl hover:bg-neutral-50 transition-colors">Cancelar</button>
+                <button type="submit" className="flex-1 px-4 py-2.5 bg-primary-500 text-white text-sm font-semibold rounded-xl hover:bg-primary-600 transition-all">{selectedPacote ? 'Salvar' : 'Criar'}</button>
               </div>
             </form>
           </div>
@@ -1233,10 +1235,10 @@ export default function PacotesPage() {
 
       {/* ── MODAL: REGISTRAR PAGAMENTO */}
       {pacoteParaPagar && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fade-in" onClick={() => setPacoteParaPagar(null)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-scale-in max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-5 border-b border-neutral-100">
-              <h2 className="text-base font-bold text-neutral-900">
+        <div className="fixed inset-0 bg-overlay/40 flex items-center justify-center z-50 p-4 animate-fade-in" onClick={() => setPacoteParaPagar(null)}>
+          <div className="bg-surface rounded-2xl shadow-modal w-full max-w-md animate-scale-in max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-5 border-b border-border-subtle">
+              <h2 className="text-base font-bold text-foreground">
                 {modoPagamentoModal === 'quitar' ? 'Quitar saldo do pacote' : 'Registrar pagamento'}
               </h2>
               <button type="button" onClick={() => setPacoteParaPagar(null)} className="p-2 hover:bg-neutral-100 rounded-xl transition-colors"><X className="w-5 h-5 text-neutral-400" /></button>
@@ -1245,12 +1247,12 @@ export default function PacotesPage() {
               {pacoteParaPagar.paciente_nome && (
                 <div className="p-3 bg-neutral-50 rounded-xl">
                   <p className="text-xs text-neutral-500 font-medium">Paciente</p>
-                  <p className="font-semibold text-neutral-900">{pacoteParaPagar.paciente_nome}</p>
+                  <p className="font-semibold text-foreground">{pacoteParaPagar.paciente_nome}</p>
                   <p className="text-xs text-neutral-500 mt-1">Total do pacote: <strong>{formatCurrency(pacoteParaPagar.valor_total)}</strong></p>
                 </div>
               )}
               <div>
-                <label className="block text-sm font-semibold text-neutral-700 mb-1.5">
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">
                   {modoPagamentoModal === 'quitar' ? 'Valor do saldo (R$)' : 'Valor pago agora (R$)'}
                 </label>
                 <input
@@ -1274,7 +1276,7 @@ export default function PacotesPage() {
                         if (on) setValorPagoModal('')
                         else setValorPagoModal(String(pacoteParaPagar.valor_total || 0))
                       }}
-                      className="w-4 h-4 accent-primary-600 rounded"
+                      className="w-4 h-4 accent-primary rounded"
                     />
                     <span>Pagamento parcial (cliente paga o restante depois)</span>
                   </label>
@@ -1291,7 +1293,7 @@ export default function PacotesPage() {
                 </div>
               )}
               <div>
-                <label className="block text-sm font-semibold text-neutral-700 mb-1.5">
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">
                   {modoPagamentoModal === 'quitar' || (pagamentoParcial && modoPagamentoModal === 'novo')
                     ? 'Forma de pagamento (valor pago agora)'
                     : 'Forma de pagamento'}
@@ -1303,13 +1305,13 @@ export default function PacotesPage() {
               {modoPagamentoModal === 'novo' && pagamentoParcial && (
                 <>
                   <div>
-                    <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Forma prevista para o saldo restante</label>
+                    <label className="mb-1.5 block text-13 font-semibold text-secondary">Forma prevista para o saldo restante</label>
                     <select value={metodoRestanteModal} onChange={e => setMetodoRestanteModal(e.target.value)} className="select-field">
                       {METODOS_PAGAMENTO.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Data prevista para quitar o restante</label>
+                    <label className="mb-1.5 block text-13 font-semibold text-secondary">Data prevista para quitar o restante</label>
                     <input
                       type="date"
                       value={dataPrevistaRestanteModal}
@@ -1321,12 +1323,12 @@ export default function PacotesPage() {
                 </>
               )}
               <div>
-                <label className="block text-sm font-semibold text-neutral-700 mb-1.5">Observações</label>
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">Observações</label>
                 <textarea value={observacoesPagamentoModal} onChange={e => setObservacoesPagamentoModal(e.target.value)} rows={2} className="input-field resize-none" placeholder="Opcional" />
               </div>
               <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setPacoteParaPagar(null)} className="flex-1 px-4 py-2.5 border border-neutral-200 text-neutral-700 font-semibold rounded-xl hover:bg-neutral-50 transition-colors">Cancelar</button>
-                <button type="submit" className="flex-1 px-4 py-2.5 bg-primary-500 text-white font-semibold rounded-xl hover:bg-primary-600 transition-all shadow-sm">Confirmar</button>
+                <button type="button" onClick={() => setPacoteParaPagar(null)} className="flex-1 px-4 py-2.5 border border-border text-neutral-700 font-semibold rounded-xl hover:bg-neutral-50 transition-colors">Cancelar</button>
+                <button type="submit" className="flex-1 px-4 py-2.5 bg-primary-500 text-white font-semibold rounded-xl hover:bg-primary-600 transition-all">Confirmar</button>
               </div>
             </form>
           </div>
@@ -1336,7 +1338,7 @@ export default function PacotesPage() {
       {/* Toast */}
       {toast.show && (
         <div className="fixed bottom-6 right-6 z-50 animate-scale-in">
-          <div className={`flex items-center gap-3 pl-1 pr-4 py-1 rounded-2xl shadow-float border overflow-hidden bg-white ${toast.type === 'error' ? 'border-red-200' : 'border-green-200'}`}>
+          <div className={`flex items-center gap-3 pl-1 pr-4 py-1 rounded-2xl shadow-float border overflow-hidden bg-surface ${toast.type === 'error' ? 'border-red-200' : 'border-green-200'}`}>
             <div className={`w-1 self-stretch rounded-full ${toast.type === 'error' ? 'bg-red-500' : 'bg-green-500'}`} />
             <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${toast.type === 'error' ? 'bg-red-50' : 'bg-green-50'}`}>
               {toast.type === 'error' ? <AlertCircle className="w-5 h-5 text-red-500" /> : <CheckCircle className="w-5 h-5 text-green-500" />}
@@ -1350,25 +1352,18 @@ export default function PacotesPage() {
       )}
 
       {/* Confirm Dialog */}
-      {confirmDialog.show && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fade-in" onClick={() => setConfirmDialog({ show: false, message: '', onConfirm: null })}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm animate-scale-in" onClick={e => e.stopPropagation()}>
-            <div className="p-6">
-              <div className="flex items-start gap-4 mb-6">
-                <div className="w-12 h-12 bg-yellow-50 rounded-2xl flex items-center justify-center flex-shrink-0"><AlertCircle className="w-6 h-6 text-yellow-600" /></div>
-                <div className="flex-1">
-                  <h3 className="text-base font-bold text-neutral-900 mb-2">Confirmar Ação</h3>
-                  <p className="text-sm text-neutral-600 leading-relaxed">{confirmDialog.message}</p>
-                </div>
-              </div>
-              <div className="flex gap-3">
-                <button onClick={() => setConfirmDialog({ show: false, message: '', onConfirm: null })} className="flex-1 px-4 py-2.5 border border-neutral-200 text-neutral-700 font-semibold rounded-xl hover:bg-neutral-50 transition-colors">Cancelar</button>
-                <button onClick={() => { confirmDialog.onConfirm?.(); setConfirmDialog({ show: false, message: '', onConfirm: null }) }} className="flex-1 px-4 py-2.5 bg-primary-500 text-white font-semibold rounded-xl hover:bg-primary-600 transition-all shadow-sm">Confirmar</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        isOpen={confirmDialog.show}
+        onClose={() => setConfirmDialog({ show: false, message: '', onConfirm: null })}
+        onConfirm={() => {
+          confirmDialog.onConfirm?.()
+          setConfirmDialog({ show: false, message: '', onConfirm: null })
+        }}
+        title="Confirmar ação"
+        description={confirmDialog.message}
+        confirmLabel="Confirmar"
+        tone="primary"
+      />
     </div>
   )
 }

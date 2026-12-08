@@ -16,6 +16,7 @@ import Toast from '@/components/common/Toast'
 import { getUserRole } from '@/utils/auth'
 import { canAccessModule } from '@/utils/roles'
 import { parseDateSafe } from '@/lib/dateUtils'
+import { logger } from '@/lib/logger'
 
 export default function ProntuariosPage() {
   const router = useRouter()
@@ -69,7 +70,7 @@ export default function ProntuariosPage() {
       setProntuarios(prontuariosData)
       setPacientes(pacientesData)
     } catch (error) {
-      console.error('Erro ao carregar dados:', error)
+      logger.error('Erro ao carregar dados:', error)
     } finally {
       setLoading(false)
     }
@@ -96,7 +97,7 @@ export default function ProntuariosPage() {
       await loadData()
       showToast('Prontuário excluído com sucesso', 'success')
     } catch (error) {
-      console.error('Erro ao excluir prontuário:', error)
+      logger.error('Erro ao excluir prontuário:', error)
       showToast('Erro ao excluir prontuário', 'error')
     }
   }
@@ -137,7 +138,7 @@ export default function ProntuariosPage() {
           </div>
           <div>
             <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide">Total</p>
-            <p className="text-xl font-bold text-neutral-900">{prontuarios.length}</p>
+            <p className="text-xl font-bold text-foreground">{prontuarios.length}</p>
           </div>
         </div>
         <div className="stat-card flex items-center gap-3">
@@ -170,7 +171,7 @@ export default function ProntuariosPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-2xl border border-neutral-100 shadow-card p-5">
+      <div className="bg-surface rounded-2xl border border-border-subtle p-5">
         <div className="flex flex-col lg:flex-row gap-4">
           {/* Search */}
           <div className="flex-1">
@@ -256,7 +257,7 @@ export default function ProntuariosPage() {
             <AlertTriangle className="w-6 h-6 text-red-600" />
           </div>
           <div>
-            <p className="text-sm font-bold text-neutral-900">Tem certeza que deseja excluir este prontuário?</p>
+            <p className="text-sm font-bold text-foreground">Tem certeza que deseja excluir este prontuário?</p>
             <p className="text-sm text-neutral-500 mt-1">Esta ação não pode ser desfeita.</p>
           </div>
           <div className="flex gap-3 w-full">

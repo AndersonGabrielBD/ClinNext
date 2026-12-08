@@ -106,6 +106,23 @@ def create_app(testing=False):
             'version': '1.0.0'
         })
 
+    @app.route('/health/db')
+    @limiter.limit('6 per minute')
+    def health_db():
+        """
+        Health check que CONSULTA o banco. Usado pelo keep-alive do GitHub
+        Actions (.github/workflows/supabase-keepalive.yml): o Supabase free tier
+        pausa o projeto após ~7 dias sem atividade no banco, e o /health acima
+        não toca no banco. Público, sem dados na resposta, com rate limit.
+        """
+        from database.supabase_client import get_supabase_client
+        try:
+            get_supabase_client().table('clinicas').select('id').limit(1).execute()
+        except Exception:
+            logger.exception('[HEALTH] Falha ao consultar o banco')
+            return jsonify({'status': 'error'}), 503
+        return jsonify({'status': 'ok'})
+
     @app.route('/')
     def root():
         return jsonify({
@@ -129,7 +146,8 @@ def create_app(testing=False):
                 'lgpd': '/lgpd',
                 'modelos_evolucao': '/modelos-evolucao',
                 'suporte': '/suporte',
-                'health': '/health'
+                'health': '/health',
+                'health_db': '/health/db'
             }
         })
 

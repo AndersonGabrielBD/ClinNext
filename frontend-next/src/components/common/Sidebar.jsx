@@ -2,26 +2,28 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { 
-  LayoutDashboard, 
-  Users, 
-  Calendar, 
+import { useEffect, useMemo } from 'react'
+import {
+  LayoutGrid,
+  Users,
+  Calendar,
   FileText,
   DollarSign,
   Settings,
   ClipboardCheck,
   X,
-  Activity,
-  DoorOpen,
+  Building2,
   Tag,
   Package,
-  ChevronRight,
   LayoutTemplate,
-  Headphones,
+  LifeBuoy,
+  LogOut,
+  Plus,
 } from 'lucide-react'
 import { getUserRole } from '@/utils/auth'
-import { canAccessModule, getDefaultHomePath } from '@/utils/roles'
-import { useMemo } from 'react'
+import { canAccessModule, getDefaultHomePath, ROLE_NAMES } from '@/utils/roles'
+import { useAuth } from '@/context/AuthContext'
+import { cn } from '@/lib/cn'
 
 function isMenuItemActive(pathname, href) {
   if (pathname === href) return true
@@ -29,134 +31,181 @@ function isMenuItemActive(pathname, href) {
   return pathname.startsWith(`${href}/`)
 }
 
-const allMenuItems = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, module: 'dashboard' },
-  { name: 'Pacientes', href: '/pacientes', icon: Users, module: 'pacientes' },
-  { name: 'Agenda', href: '/agenda', icon: Calendar, module: 'agenda' },
-  { name: 'Prontuários', href: '/prontuarios', icon: FileText, module: 'prontuarios' },
+// Grupos como no mockup: principal (sem rótulo) · Financeiro · Clínica.
+const MENU_GROUPS = [
   {
-    name: 'Modelos de evolução',
-    href: '/configuracoes/modelos-evolucao',
-    icon: LayoutTemplate,
-    module: 'modelos_evolucao',
+    label: null,
+    items: [
+      { name: 'Dashboard', href: '/dashboard', icon: LayoutGrid, module: 'dashboard' },
+      { name: 'Agenda', href: '/agenda', icon: Calendar, module: 'agenda' },
+      { name: 'Pacientes', href: '/pacientes', icon: Users, module: 'pacientes' },
+      { name: 'Prontuários', href: '/prontuarios', icon: FileText, module: 'prontuarios' },
+      { name: 'Frequência', href: '/frequencia', icon: ClipboardCheck, module: 'frequencia' },
+    ],
   },
-  { name: 'Frequência', href: '/frequencia', icon: ClipboardCheck, module: 'frequencia' },
-  { name: 'Mensalidades', href: '/financeiro/mensalidades', icon: DollarSign, module: 'financeiro' },
-  { name: 'Pacotes', href: '/financeiro/pacotes', icon: Package, module: 'financeiro' },
-  { name: 'Salas', href: '/salas', icon: DoorOpen, module: 'salas' },
-  { name: 'Tipos de Atend.', href: '/tipos-atendimento', icon: Tag, module: 'tipos_atendimento' },
-  { name: 'Suporte', href: '/suporte', icon: Headphones, module: 'suporte' },
-  { name: 'Configurações', href: '/configuracoes', icon: Settings, module: 'configuracoes' },
+  {
+    label: 'Financeiro',
+    items: [
+      { name: 'Mensalidades', href: '/financeiro/mensalidades', icon: DollarSign, module: 'financeiro' },
+      { name: 'Pacotes', href: '/financeiro/pacotes', icon: Package, module: 'financeiro' },
+    ],
+  },
+  {
+    label: 'Clínica',
+    items: [
+      { name: 'Salas', href: '/salas', icon: Building2, module: 'salas' },
+      { name: 'Atendimentos', href: '/tipos-atendimento', icon: Tag, module: 'tipos_atendimento' },
+      {
+        name: 'Modelos de evolução',
+        href: '/configuracoes/modelos-evolucao',
+        icon: LayoutTemplate,
+        module: 'modelos_evolucao',
+      },
+      { name: 'Configurações', href: '/configuracoes', icon: Settings, module: 'configuracoes' },
+      { name: 'Suporte', href: '/suporte', icon: LifeBuoy, module: 'suporte' },
+    ],
+  },
 ]
+
+export function Logo({ href = '/', onClick }) {
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      className="flex items-center gap-2.5 rounded-lg px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-primary text-primary-foreground">
+        <Plus className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden="true" />
+      </span>
+      <span className="text-lg font-bold tracking-tight text-foreground">ClinNext</span>
+    </Link>
+  )
+}
 
 export default function Sidebar({ isOpen, onClose }) {
   const pathname = usePathname()
   const userRole = getUserRole()
-  
-  const menuItems = useMemo(() => {
+  const { user, signOut } = useAuth()
+
+  const groups = useMemo(() => {
     if (!userRole) return []
-    return allMenuItems.filter(item => canAccessModule(userRole, item.module))
+    return MENU_GROUPS.map((g) => ({
+      ...g,
+      items: g.items.filter((item) => canAccessModule(userRole, item.module)),
+    })).filter((g) => g.items.length > 0)
   }, [userRole])
 
   const homeHref = useMemo(() => getDefaultHomePath(userRole), [userRole])
+
+  // Esc fecha o menu no mobile
+  useEffect(() => {
+    if (!isOpen) return undefined
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose?.()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [isOpen, onClose])
+
+  const displayName = user?.nome || user?.email?.split('@')[0] || 'Usuário'
+  const role = (user?.role || userRole || '').toLowerCase()
+  const displayRole = ROLE_NAMES[role] || user?.role || 'Profissional'
+  const initials =
+    displayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((n) => n[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase() || 'U'
 
   return (
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-30 touch-none overscroll-none bg-black/30 backdrop-blur-sm transition-opacity lg:hidden"
+          className="fixed inset-0 z-40 touch-none overscroll-none bg-overlay/40 transition-opacity lg:hidden"
           onClick={onClose}
           aria-hidden="true"
         />
       )}
-      
-      <aside 
-        className={`
-          fixed lg:static inset-y-0 left-0 z-50
-          w-[260px] bg-white
-          flex flex-col
-          transform transition-transform duration-300 ease-in-out
-          shadow-sidebar
-          ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-        `}
-        role="navigation"
+
+      <aside
+        id="app-sidebar"
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col gap-7 border-r border-border bg-sidebar px-4 py-6',
+          'transform transition-transform duration-300 ease-in-out',
+          'lg:static lg:w-sidebar lg:translate-x-0',
+          isOpen ? 'translate-x-0 shadow-modal lg:shadow-none' : '-translate-x-full'
+        )}
         aria-label="Menu principal"
       >
-        {/* Logo */}
-        <div className="flex items-center justify-between px-5 h-[72px] flex-shrink-0">
-          <Link href={homeHref} className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center flex-shrink-0 shadow-sm group-hover:shadow-md transition-shadow">
-              <Activity className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <span className="text-lg font-bold text-neutral-900 tracking-tight block leading-tight">ClinNext</span>
-              <span className="text-[10px] font-medium text-neutral-400 uppercase tracking-wider">Gestão Clínica</span>
-            </div>
-          </Link>
+        <div className="flex shrink-0 items-center justify-between">
+          <Logo href={homeHref} onClick={() => onClose?.()} />
           <button
+            type="button"
             onClick={onClose}
-            className="lg:hidden p-1.5 hover:bg-neutral-100 rounded-lg text-neutral-400 transition-colors"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-3 hover:text-foreground lg:hidden"
             aria-label="Fechar menu"
           >
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto py-4 px-3">
-          <p className="text-[10px] font-semibold text-neutral-400 uppercase tracking-widest px-3 mb-3">
-            Menu
-          </p>
-          <ul className="space-y-1">
-            {menuItems.map((item) => {
-              const Icon = item.icon
-              const isActive = isMenuItemActive(pathname, item.href)
-              
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={() => onClose && onClose()}
-                    className={`
-                      flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium
-                      min-h-[44px] transition-all duration-200 group relative
-                      ${isActive 
-                        ? 'bg-primary-500 text-white shadow-sm' 
-                        : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900'
-                      }
-                    `}
-                  >
-                    <div className={`
-                      w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors
-                      ${isActive 
-                        ? 'bg-white/20' 
-                        : 'bg-neutral-100 group-hover:bg-neutral-200/70'
-                      }
-                    `}>
-                      <Icon className={`w-[18px] h-[18px] ${isActive ? 'text-white' : 'text-neutral-500 group-hover:text-neutral-700'}`} />
-                    </div>
-                    <span className="flex-1">{item.name}</span>
-                    {isActive && (
-                      <ChevronRight className="w-4 h-4 text-white/60" />
-                    )}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
+        <nav aria-label="Principal" className="-mx-1 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-1">
+          {groups.map((group, gi) => (
+            <div key={group.label || `g${gi}`} className="flex flex-col gap-0.5">
+              {group.label && (
+                <span className="px-3 pb-1.5 text-xs font-semibold text-muted-foreground">{group.label}</span>
+              )}
+              <ul className="flex flex-col gap-0.5">
+                {group.items.map((item) => {
+                  const Icon = item.icon
+                  const active = isMenuItemActive(pathname, item.href)
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={() => onClose && onClose()}
+                        aria-current={active ? 'page' : undefined}
+                        className={cn(
+                          'flex min-h-[40px] items-center gap-3 rounded-lg px-3 text-sm transition-colors',
+                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                          active
+                            ? 'bg-primary-soft font-semibold text-primary'
+                            : 'font-medium text-secondary hover:bg-surface-2 hover:text-foreground'
+                        )}
+                      >
+                        <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                        <span className="truncate">{item.name}</span>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
 
-        {/* Bottom section */}
-        <div className="px-4 pb-5 flex-shrink-0">
-          <div className="bg-gradient-to-br from-primary-50 to-primary-100/50 rounded-xl p-4">
-            <div className="flex items-center gap-2 mb-1">
-              <Activity className="w-4 h-4 text-primary-600" />
-              <p className="text-xs font-bold text-primary-800">ClinNext</p>
-            </div>  
-            <p className="text-[11px] text-primary-600/80 leading-relaxed">
-              Sistema de gestão clínica completo
-            </p>
+        <div className="flex shrink-0 items-center gap-2.5 rounded-xl bg-background p-3">
+          <span
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-muted text-13 font-bold text-primary"
+            aria-hidden="true"
+          >
+            {initials}
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-sm font-semibold text-foreground">{displayName}</span>
+            <span className="truncate text-xs text-muted-foreground">{displayRole}</span>
           </div>
+          <button
+            type="button"
+            onClick={() => signOut()}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            aria-label="Sair do sistema"
+            title="Sair do sistema"
+          >
+            <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
+          </button>
         </div>
       </aside>
     </>

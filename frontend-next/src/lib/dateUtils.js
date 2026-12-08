@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger'
 /**
  * Utilitários de data para o timezone do Brasil (São Paulo)
  * Garante que todas as datas sejam calculadas corretamente independente do timezone do usuário
@@ -108,7 +109,7 @@ export function parseDateSafe(dateStr) {
     // Caso contrário, parse normal
     return new Date(dateStr)
   } catch (e) {
-    console.error('Erro ao parsear data:', dateStr, e)
+    logger.error('Erro ao parsear data:', dateStr, e)
     return null
   }
 }

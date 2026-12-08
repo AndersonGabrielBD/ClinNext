@@ -6,11 +6,12 @@ import { frequenciaService } from '@/services/frequenciaService'
 import { pacoteService } from '@/services/pacoteService'
 import { pacienteService } from '@/services/pacienteService'
 import { profissionalService } from '@/services/profissionalService'
-import { getUserRole } from '@/utils/auth'
+import { getUser, getUserRole } from '@/utils/auth'
 import * as api from '@/lib/api'
 import Button from '@/components/common/Button'
 import { getTodayBrazil } from '@/lib/dateUtils'
 import { RefreshCw, Package } from 'lucide-react'
+import { logger } from '@/lib/logger'
 
 const TIPOS_PADRAO = ['Avaliação', 'Reavaliação', 'Seguimento', 'Terapia', 'Retorno']
 
@@ -111,14 +112,13 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
       profData = profData?.data || profData || []
 
       if (isProfissional) {
-        const userInfo = localStorage.getItem('user_info')
-        if (userInfo) {
-          try {
-            const user = JSON.parse(userInfo)
-            profData = profData.filter(p => p.id === user.id)
-          } catch (e) {
-            console.error('Erro ao parsear user_info:', e)
-          }
+        // Profissional só agenda para si. Se o id do usuário não bater com
+        // nenhum profissional da lista (dados inconsistentes), mantém a lista
+        // completa para não travar o formulário — o backend valida.
+        const currentUser = getUser()
+        if (currentUser?.id) {
+          const own = profData.filter(p => p.id === currentUser.id)
+          if (own.length > 0) profData = own
         }
       }
       setProfissionais(profData)
@@ -136,7 +136,7 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
         // mantém os tipos padrão
       }
     } catch (error) {
-      console.error('Erro ao carregar opções:', error)
+      logger.error('Erro ao carregar opções:', error)
     }
   }
 
@@ -196,7 +196,7 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
           } catch (freqErr) {
             // Ignora se já existe frequência para este agendamento
             if (!freqErr?.message?.includes('já registrada')) {
-              console.warn('Frequência não registrada:', freqErr)
+              logger.warn('Frequência não registrada:', freqErr)
             }
           }
         }
@@ -256,7 +256,7 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
         }
         if (erros.length > 0) {
           // avisa mas continua
-          console.warn('Alguns agendamentos não foram criados:', erros)
+          logger.warn('Alguns agendamentos não foram criados:', erros)
         }
       } else {
         await agendamentoService.create(payload)
@@ -293,13 +293,13 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Paciente */}
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
+          <label className="mb-1.5 block text-13 font-semibold text-secondary">
             Paciente *
           </label>
           <select
             value={formData.paciente_id}
             onChange={(e) => setFormData({ ...formData, paciente_id: e.target.value })}
-            className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+            className="input-field"
             required
           >
             <option value="">Selecione um paciente</option>
@@ -311,14 +311,14 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
 
         {/* Profissional */}
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
+          <label className="mb-1.5 block text-13 font-semibold text-secondary">
             Profissional *
           </label>
           <select
             value={formData.profissional_id}
             onChange={(e) => setFormData({ ...formData, profissional_id: e.target.value })}
             disabled={['fono', 'medico', 'profissional'].includes(getUserRole())}
-            className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none disabled:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-75"
+            className="input-field disabled:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-75"
             required
           >
             <option value="">Selecione um profissional</option>
@@ -335,13 +335,13 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
 
         {/* Sala */}
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
+          <label className="mb-1.5 block text-13 font-semibold text-secondary">
             Sala (opcional)
           </label>
           <select
             value={formData.sala_id}
             onChange={(e) => setFormData({ ...formData, sala_id: e.target.value })}
-            className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+            className="input-field"
           >
             <option value="">Sem sala definida</option>
             {salas.map((s) => (
@@ -353,13 +353,13 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
 
         {/* Tipo de Atendimento */}
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
+          <label className="mb-1.5 block text-13 font-semibold text-secondary">
             Tipo de Atendimento
           </label>
           <select
             value={formData.tipo_atendimento}
             onChange={(e) => setFormData({ ...formData, tipo_atendimento: e.target.value })}
-            className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+            className="input-field"
           >
             {tiposAtendimento.map((tipo) => (
               <option key={tipo} value={tipo}>{tipo}</option>
@@ -369,42 +369,42 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
 
         {/* Data */}
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
+          <label className="mb-1.5 block text-13 font-semibold text-secondary">
             Data *
           </label>
           <input
             type="date"
             value={formData.data_agendamento}
             onChange={(e) => setFormData({ ...formData, data_agendamento: e.target.value })}
-            className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+            className="input-field"
             required
           />
         </div>
 
         {/* Horário Início */}
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
+          <label className="mb-1.5 block text-13 font-semibold text-secondary">
             Horário Início *
           </label>
           <input
             type="time"
             value={formData.horario_inicio}
             onChange={(e) => setFormData({ ...formData, horario_inicio: e.target.value })}
-            className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+            className="input-field"
             required
           />
         </div>
 
         {/* Horário Fim */}
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
+          <label className="mb-1.5 block text-13 font-semibold text-secondary">
             Horário Fim *
           </label>
           <input
             type="time"
             value={formData.horario_fim}
             onChange={(e) => setFormData({ ...formData, horario_fim: e.target.value })}
-            className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+            className="input-field"
             required
           />
         </div>
@@ -412,13 +412,13 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
         {/* Feature 4 — Status (somente ao editar) */}
         {isEditing && (
           <div>
-            <label className="block text-sm font-medium text-neutral-700 mb-2">
+            <label className="mb-1.5 block text-13 font-semibold text-secondary">
               Status
             </label>
             <select
               value={formData.status}
               onChange={(e) => setFormData({ ...formData, status: e.target.value, motivo_cancelamento: '' })}
-              className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+              className="input-field"
             >
               {STATUS_OPCOES.map((s) => (
                 <option key={s.value} value={s.value}>{s.label}</option>
@@ -431,7 +431,7 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
       {/* Feature 4 — Motivo de cancelamento (somente ao editar com status cancelada) */}
       {isEditing && formData.status === 'cancelada' && (
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-2">
+          <label className="mb-1.5 block text-13 font-semibold text-secondary">
             Motivo do Cancelamento *
           </label>
           <textarea
@@ -447,14 +447,14 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
 
       {/* Observações */}
       <div>
-        <label className="block text-sm font-medium text-neutral-700 mb-2">
+        <label className="mb-1.5 block text-13 font-semibold text-secondary">
           Observações
         </label>
         <textarea
           value={formData.observacoes}
           onChange={(e) => setFormData({ ...formData, observacoes: e.target.value })}
           rows={3}
-          className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+          className="input-field"
           placeholder="Observações adicionais..."
         />
       </div>
@@ -482,7 +482,7 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
                       value={item.id}
                       checked={pacoteItemSelecionado === item.id}
                       onChange={() => setPacoteItemSelecionado(item.id)}
-                      className="accent-emerald-600"
+                      className="accent-primary"
                     />
                     <span className="text-neutral-700">
                       {item.tipo_nome || 'Sessão'}
@@ -511,13 +511,13 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
 
       {/* Feature 1 — Repetição (somente ao criar) */}
       {!isEditing && (
-        <div className="border border-neutral-200 rounded-lg p-4 space-y-3">
+        <div className="border border-border rounded-lg p-4 space-y-3">
           <label className="flex items-center gap-2 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={recorrente}
               onChange={(e) => setRecorrente(e.target.checked)}
-              className="accent-primary-600 w-4 h-4"
+              className="accent-primary w-4 h-4"
             />
             <span className="text-sm font-medium text-neutral-700 flex items-center gap-1.5">
               <RefreshCw className="w-4 h-4 text-neutral-400" />
@@ -529,7 +529,7 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
             <div className="space-y-3 pl-6">
               {/* Frequência */}
               <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Frequência</label>
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">Frequência</label>
                 <div className="flex gap-2">
                   {[
                     { value: 'semanal', label: 'Semanal' },
@@ -541,10 +541,10 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
                       type="button"
                       onClick={() => setRecorrenciaConfig(prev => ({ ...prev, frequencia: op.value }))}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors
-                        ${recorrenciaConfig.frequencia === op.value
-                          ? 'bg-primary-600 text-white border-primary-600'
-                          : 'bg-white text-neutral-600 border-neutral-300 hover:border-primary-400'
-                        }`}
+ ${recorrenciaConfig.frequencia === op.value
+ ? 'bg-primary-600 text-white border-primary-600'
+ : 'bg-surface text-neutral-600 border-neutral-300 hover:border-primary-400'
+ }`}
                     >
                       {op.label}
                     </button>
@@ -554,7 +554,7 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
 
               {/* Modo de encerramento */}
               <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Encerrar após</label>
+                <label className="mb-1.5 block text-13 font-semibold text-secondary">Encerrar após</label>
                 <div className="flex gap-4">
                   <label className="flex items-center gap-1.5 text-xs cursor-pointer">
                     <input
@@ -581,7 +581,7 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
 
               {recorrenciaConfig.modoFim === 'ocorrencias' ? (
                 <div>
-                  <label className="block text-xs font-medium text-neutral-600 mb-1">
+                  <label className="mb-1.5 block text-13 font-semibold text-secondary">
                     Número de repetições
                   </label>
                   <input
@@ -593,7 +593,7 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
                       ...prev,
                       totalOcorrencias: Math.max(2, Math.min(52, Number(e.target.value)))
                     }))}
-                    className="w-24 px-3 py-1.5 text-sm border border-neutral-300 rounded-lg outline-none focus:ring-2 focus:ring-primary-500"
+                    className="w-24 input-field"
                   />
                   <p className="text-xs text-neutral-400 mt-1">
                     Serão criados {recorrenciaConfig.totalOcorrencias} agendamentos ({recorrenciaConfig.frequencia === 'semanal' ? 'toda semana' : recorrenciaConfig.frequencia === 'quinzenal' ? 'a cada 2 semanas' : 'todo mês'})
@@ -601,7 +601,7 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs font-medium text-neutral-600 mb-1">
+                  <label className="mb-1.5 block text-13 font-semibold text-secondary">
                     Data de encerramento
                   </label>
                   <input
@@ -609,7 +609,7 @@ export default function AgendamentoForm({ agendamento, onSuccess, onCancel }) {
                     value={recorrenciaConfig.dataFim}
                     min={formData.data_agendamento}
                     onChange={(e) => setRecorrenciaConfig(prev => ({ ...prev, dataFim: e.target.value }))}
-                    className="px-3 py-1.5 text-sm border border-neutral-300 rounded-lg outline-none focus:ring-2 focus:ring-primary-500"
+                    className="input-field"
                   />
                 </div>
               )}

@@ -16,6 +16,8 @@ import Toast from '@/components/common/Toast'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { parseDateSafe } from '@/lib/dateUtils'
+import { logger } from '@/lib/logger'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 
 export default function FrequenciaLista({ pacienteId, pacienteNome, user: userProp }) {
   const { user: userContext } = useAuth()
@@ -39,7 +41,7 @@ export default function FrequenciaLista({ pacienteId, pacienteNome, user: userPr
       const data = await frequenciaService.getByPacienteId(pacienteId)
       setFrequencias(data)
     } catch (error) {
-      console.error('Erro ao carregar frequências:', error)
+      logger.error('Erro ao carregar frequências:', error)
       setToast({ 
         show: true, 
         message: 'Erro ao carregar frequências', 
@@ -69,7 +71,7 @@ export default function FrequenciaLista({ pacienteId, pacienteNome, user: userPr
       setFrequenciaToDelete(null)
       loadFrequencias()
     } catch (error) {
-      console.error('Erro ao deletar frequência:', error)
+      logger.error('Erro ao deletar frequência:', error)
       setToast({ 
         show: true, 
         message: 'Erro ao deletar frequência', 
@@ -84,7 +86,7 @@ export default function FrequenciaLista({ pacienteId, pacienteNome, user: userPr
 
   if (frequencias.length === 0) {
     return (
-      <div className="bg-white rounded-lg p-8 text-center border border-neutral-200">
+      <div className="bg-surface rounded-lg p-8 text-center border border-border">
         <AlertCircle className="w-12 h-12 text-neutral-300 mx-auto mb-3" />
         <p className="text-neutral-600">Nenhuma frequência registrada para este paciente</p>
       </div>
@@ -103,7 +105,7 @@ export default function FrequenciaLista({ pacienteId, pacienteNome, user: userPr
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-neutral-200 bg-neutral-50">
+            <tr className="border-b border-border bg-neutral-50">
               <th className="px-4 py-3 text-left">Data</th>
               <th className="px-4 py-3 text-left">Profissional</th>
               <th className="px-4 py-3 text-center">Comparecimento</th>
@@ -117,7 +119,7 @@ export default function FrequenciaLista({ pacienteId, pacienteNome, user: userPr
             {frequencias.map((freq) => (
               <tr 
                 key={freq.id} 
-                className="border-b border-neutral-200 hover:bg-neutral-50 transition-colors"
+                className="border-b border-border hover:bg-neutral-50 transition-colors"
               >
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
@@ -191,53 +193,35 @@ export default function FrequenciaLista({ pacienteId, pacienteNome, user: userPr
       </div>
 
       {/* Modal de Confirmação de Deleção */}
-      {deleteModalOpen && frequenciaToDelete && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg">
-            <div className="flex items-center gap-3 mb-4">
-              <AlertCircle className="w-6 h-6 text-red-600" />
-              <h2 className="text-lg font-bold">Confirmar Exclusão</h2>
-            </div>
-            
-            <div className="bg-red-50 border border-red-200 rounded p-3 mb-4">
-              <p className="text-sm text-neutral-700">
-                Tem certeza que deseja <strong>deletar</strong> a frequência registrada em{' '}
-                <strong>
-                  {(() => {
-                    const date = parseDateSafe(frequenciaToDelete.data_atendimento)
-                    return date ? format(date, 'dd/MM/yyyy', { locale: ptBR }) : 'Data inválida'
-                  })()}
-                </strong>
-                {frequenciaToDelete.profissional_nome && (
-                  <> com <strong>{frequenciaToDelete.profissional_nome}</strong></>
-                )}
-                ?
-              </p>
-              <p className="text-xs text-neutral-600 mt-2">
-                Esta ação é <strong>irreversível</strong>.
-              </p>
-            </div>
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => {
-                  setDeleteModalOpen(false)
-                  setFrequenciaToDelete(null)
-                }}
-                className="flex-1 px-4 py-2 border border-neutral-300 rounded-lg hover:bg-neutral-50 transition-colors font-medium"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={confirmDelete}
-                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium"
-              >
-                Deletar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        isOpen={Boolean(deleteModalOpen && frequenciaToDelete)}
+        onClose={() => {
+          setDeleteModalOpen(false)
+          setFrequenciaToDelete(null)
+        }}
+        onConfirm={confirmDelete}
+        title="Excluir frequência"
+        confirmLabel="Excluir"
+        tone="danger"
+      >
+        {frequenciaToDelete && (
+          <p className="text-sm leading-relaxed text-secondary">
+            Tem certeza que deseja excluir a frequência registrada em{' '}
+            <strong className="text-foreground">
+              {(() => {
+                const date = parseDateSafe(frequenciaToDelete.data_atendimento)
+                return date ? format(date, 'dd/MM/yyyy', { locale: ptBR }) : 'Data inválida'
+              })()}
+            </strong>
+            {frequenciaToDelete.profissional_nome && (
+              <>
+                {' '}com <strong className="text-foreground">{frequenciaToDelete.profissional_nome}</strong>
+              </>
+            )}
+            ? Esta ação não pode ser desfeita.
+          </p>
+        )}
+      </ConfirmDialog>
 
       {/* Toast Notification */}
       <Toast

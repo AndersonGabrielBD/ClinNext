@@ -139,15 +139,15 @@ backend/
 │   │   ├── profissional_routes.py # Gerenciamento de profissionais
 │   │   └── __init__.py
 │   │
-│   ├── services/                  # Lógica de negócio
-│   │   ├── paciente_service.py
-│   │   ├── agendamento_service.py
-│   │   ├── prontuario_service.py
+│   ├── services/                  # Lógica de negócio (nem todo domínio tem)
+│   │   ├── auth_service.py
+│   │   ├── pacote_service.py      # Pacotes de sessões + lógica financeira
 │   │   ├── mensalidade_service.py
 │   │   ├── frequencia_service.py
 │   │   ├── relatorio_service.py
-│   │   ├── dashboard_service.py
+│   │   ├── email_service.py
 │   │   ├── pdf_service.py         # Geração de PDFs
+│   │   ├── pdf_theme.py
 │   │   └── __init__.py
 │   │
 │   ├── repositories/              # Camada de acesso a dados
@@ -674,68 +674,34 @@ class UsuarioCreate(BaseModel):
 
 ### Propósito
 
-A camada de Serviços implementa toda a **lógica de negócio** da aplicação. Cada serviço é independente e testável.
+A camada de Serviços implementa **parte** da lógica de negócio da aplicação.
+
+⚠️ **A arquitetura real é híbrida.** Nem todo domínio tem um serviço. Pacientes,
+agendamentos, prontuários e dashboard implementam a lógica **direto na rota**,
+usando `BaseRepository` e `app/utils/tenant_query.fetch_row_for_tenant`:
 
 ```
 Requisição HTTP
     ↓
-Route (valida autenticação/autorização)
+Route (autenticação/autorização + lógica de negócio)
     ↓
-Service (lógica de negócio, validações)
+Service (só nos domínios que têm serviço: pacote, mensalidade,
+         frequência, relatório, PDF)
     ↓
-Repository (acesso a dados)
+Repository / tenant_query (acesso a dados sempre filtrado por clinica_id)
     ↓
 Banco de Dados
 ```
 
+> **Isolamento multi-tenant:** o backend usa a `service_role` do Supabase, que
+> **bypassa RLS**. Todo acesso a dados precisa filtrar `clinica_id`
+> explicitamente — obtido de `request.user['clinica_id']`, **nunca** do corpo da
+> requisição. Quando a tabela não tem `clinica_id` próprio (ex.: `pacote_itens`),
+> valide a posse do registro pai antes de qualquer escrita.
+
 ### Serviços Disponíveis
 
-#### 1. **PacienteService** (`paciente_service.py`)
-
-```python
-class PacienteService:
-    async def listar_pacientes(clinica_id, ativo=None, search=None)
-    async def buscar_paciente(paciente_id, clinica_id)
-    async def criar_paciente(paciente, clinica_id, criado_por)
-    async def atualizar_paciente(paciente_id, paciente, clinica_id)
-    async def inativar_paciente(paciente_id, clinica_id)
-```
-
-**Validações:**
-- ✅ CPF único por clínica
-- ✅ Email válido (se fornecido)
-- ✅ Campos obrigatórios
-- ✅ Soft delete (apenas marca como inativo)
-
----
-
-#### 2. **AgendamentoService** (`agendamento_service.py`)
-
-```python
-class AgendamentoService:
-    async def validar_conflito(clinica_id, profissional_id, sala_id, 
-                               data_agendamento, horario_inicio, horario_fim)
-    async def criar_agendamento(clinica_id, user_id, data)
-    async def listar_agendamentos(clinica_id, filtros=None)
-    async def atualizar_status(agendamento_id, novo_status)
-```
-
-**Validações:**
-- ✅ Conflito de horário (mesmo profissional, mesma sala, mesma data)
-- ✅ Formato de data/hora
-- ✅ Horário início < fim
-- ✅ Transições de status válidas
-- ✅ Não permitir agendamentos no passado
-
-**Lógica de Conflito:**
-```python
-# Verifica sobreposição de horários
-# novo_inicio < ag_fim AND novo_fim > ag_inicio → CONFLITO
-```
-
----
-
-#### 3. **MensalidadeService** (`mensalidade_service.py`)
+#### 1. **MensalidadeService** (`mensalidade_service.py`)
 
 ```python
 class MensalidadeService:
@@ -749,7 +715,7 @@ class MensalidadeService:
 
 ---
 
-#### 4. **FrequenciaService** (`frequencia_service.py`)
+#### 2. **FrequenciaService** (`frequencia_service.py`)
 
 ```python
 class FrequenciaService:
@@ -762,7 +728,7 @@ class FrequenciaService:
 
 ---
 
-#### 5. **RelatorioService** (`relatorio_service.py`)
+#### 3. **RelatorioService** (`relatorio_service.py`)
 
 ```python
 class RelatorioService:
@@ -774,20 +740,23 @@ class RelatorioService:
 
 ---
 
-#### 6. **DashboardService** (`dashboard_service.py`)
+#### 4. **PacoteService** (`pacote_service.py`)
 
 ```python
-def get_dashboard_stats(clinica_id)
-    # Retorna:
-    # - total_pacientes
-    # - agendamentos_hoje
-    # - agendamentos_semana
-    # - agendamentos por status
+class PacoteService:
+    def listar_pacotes(clinica_id, ativo=None)
+    def buscar_pacote(pacote_id, clinica_id)
+    def criar_pacote(clinica_id, paciente_id, itens, criado_por, observacoes)
+    def atualizar_pacote(pacote_id, clinica_id, dados)
+    def marcar_pago(pacote_id, clinica_id, ...)
 ```
+
+Concentra a lógica financeira mais sensível do sistema (estados
+pendente/parcial/pago, entrada + complemento). Toda operação exige `clinica_id`.
 
 ---
 
-#### 7. **PDFService** (`pdf_service.py`)
+#### 5. **PDFService** (`pdf_service.py`)
 
 Geração de PDFs usando ReportLab:
 ```python
@@ -1317,83 +1286,39 @@ def create_agendamento():
             if not data.get(field):
                 return jsonify({'error': f'{field} obrigatório'}), 400
         
-        # 4. Instancia service
-        service = AgendamentoService()
-        
-        # 5. Service valida conflitos
-        tem_conflito = await service.validar_conflito(
-            clinica_id=clinica_id,
+        # 4. Repositório escopado no tenant
+        repo = BaseRepository('agendamentos', clinica_id)
+
+        # 5. Checagem de conflito via RPC no Postgres
+        tem_conflito = repo.check_agendamento_conflict(
             profissional_id=data['profissional_id'],
             sala_id=data['sala_id'],
             data_agendamento=data['data_agendamento'],
             horario_inicio=data['horario_inicio'],
-            horario_fim=data['horario_fim']
+            horario_fim=data['horario_fim'],
         )
-        
+
         if tem_conflito:
             return jsonify({
                 'error': 'Conflito de horário',
                 'message': 'Profissional já tem agendamento neste horário'
             }), 409
-        
-        # 6. Service cria agendamento
-        agendamento_data = AgendamentoCreate(**data)
-        agendamento = await service.criar_agendamento(
-            clinica_id=clinica_id,
-            user_id=user_id,
-            data=agendamento_data
-        )
-        
+
+        # 6. Insere. A EXCLUDE constraint no banco é a rede de segurança
+        #    contra corrida entre a checagem acima e o INSERT (TOCTOU):
+        #    violação vem como SQLSTATE 23P01 e é traduzida para 409.
+        agendamento = repo.create(data)
+
         # 7. Retorna agendamento criado
         return jsonify(agendamento), 201
-        
+
     except ValidationException as e:
         return jsonify({'error': str(e)}), 400
     except Exception as e:
+        if _is_overlap_violation(e):
+            return jsonify({'error': 'Conflito de horário'}), 409
         logger.error(f"Erro ao criar agendamento: {str(e)}")
         return jsonify({'error': 'Erro no servidor'}), 500
-
-
-# app/services/agendamento_service.py
-class AgendamentoService:
-    async def validar_conflito(self, clinica_id, profissional_id, 
-                               sala_id, data_agendamento, 
-                               horario_inicio, horario_fim):
-        """Verifica se há conflito de horário"""
-        client = get_supabase_client()
-        
-        # Query agendamentos existentes
-        response = client.table('agendamentos')\
-            .select('*')\
-            .eq('clinica_id', clinica_id)\
-            .eq('profissional_id', profissional_id)\
-            .eq('data_agendamento', data_agendamento)\
-            .neq('status', 'cancelada')\
-            .execute()
-        
-        agendamentos = response.data or []
-        
-        # Verifica sobreposição
-        for ag in agendamentos:
-            ag_inicio = ag['horario_inicio']  # "09:00"
-            ag_fim = ag['horario_fim']        # "10:00"
-            
-            # Converte para minutos
-            novo_inicio = int(horario_inicio.split(':')[0]) * 60 + \
-                         int(horario_inicio.split(':')[1])
-            novo_fim = int(horario_fim.split(':')[0]) * 60 + \
-                      int(horario_fim.split(':')[1])
-            
-            ag_inicio_min = int(ag_inicio.split(':')[0]) * 60 + \
-                           int(ag_inicio.split(':')[1])
-            ag_fim_min = int(ag_fim.split(':')[0]) * 60 + \
-                        int(ag_fim.split(':')[1])
-            
-            # Lógica de overlap: novo_inicio < ag_fim AND novo_fim > ag_inicio
-            if novo_inicio < ag_fim_min and novo_fim > ag_inicio_min:
-                return True  # Conflito encontrado
-        
-        return False  # Sem conflitos
 
 
 # app/repositories/base_repository.py

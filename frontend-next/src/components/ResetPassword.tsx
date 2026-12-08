@@ -15,6 +15,8 @@ export default function ResetPassword() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
+  // Mensagem genérica do backend (não revela se o e-mail existe).
+  const [requestMessage, setRequestMessage] = useState('');
   const [showNovaSenha, setShowNovaSenha] = useState(false);
   const [showConfirmaSenha, setShowConfirmaSenha] = useState(false);
 
@@ -28,6 +30,7 @@ export default function ResetPassword() {
       const result = (await api.post('/auth/reset-password-request', { email })) as ResetPasswordRequestResponse;
 
       if (result.sucesso) {
+        setRequestMessage(result.mensagem || '');
         setStep('reset');
       } else {
         setError(result.mensagem || 'Erro ao gerar código');
@@ -81,7 +84,7 @@ export default function ResetPassword() {
   const senhaOk = novaSenha.length >= 8;
 
   return (
-    <div className="min-h-screen flex bg-neutral-50">
+    <div className="min-h-screen flex bg-background">
       {/* Painel esquerdo — branding (apenas desktop) */}
       <div className="hidden lg:flex flex-col justify-between w-2/5 bg-primary-500 p-12">
         <div className="flex items-center gap-2.5">
@@ -111,30 +114,30 @@ export default function ResetPassword() {
             <div className="w-8 h-8 rounded-lg bg-primary-500 flex items-center justify-center">
               <KeyRound className="w-4 h-4 text-white" />
             </div>
-            <span className="font-bold text-neutral-900 tracking-tight">ClinNext</span>
+            <span className="font-bold text-foreground tracking-tight">ClinNext</span>
           </div>
 
           {/* Indicador de passos */}
           <div className="flex items-center gap-2 mb-6">
             <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
-              step === 'request' ? 'bg-primary-500 text-white' : 'bg-primary-100 text-primary-600'
-            }`}>
+ step === 'request' ? 'bg-primary-500 text-white' : 'bg-primary-100 text-primary-600'
+ }`}>
               {step === 'reset' ? <CheckCircle className="w-4 h-4" /> : '1'}
             </div>
             <div className={`h-px flex-1 transition-colors ${step === 'reset' ? 'bg-primary-400' : 'bg-neutral-200'}`} />
             <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
-              step === 'reset' ? 'bg-primary-500 text-white' : 'bg-neutral-200 text-neutral-400'
-            }`}>2</div>
+ step === 'reset' ? 'bg-primary-500 text-white' : 'bg-neutral-200 text-neutral-400'
+ }`}>2</div>
           </div>
 
           {step === 'request' ? (
             <>
-              <h1 className="text-2xl font-bold text-neutral-900 mb-1">Recuperar senha</h1>
+              <h1 className="text-2xl font-bold text-foreground mb-1">Recuperar senha</h1>
               <p className="text-sm text-neutral-500 mb-8">Informe o e-mail da sua conta</p>
 
               <form onSubmit={handleRequestCode} noValidate className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-600 uppercase tracking-wide mb-1.5">
+                  <label className="mb-1.5 block text-13 font-semibold text-secondary">
                     E-mail ou CPF
                   </label>
                   <div className="relative">
@@ -144,7 +147,7 @@ export default function ResetPassword() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="seu@email.com"
-                      className="w-full pl-10 pr-4 py-2.5 text-sm border border-neutral-200 bg-white rounded-lg outline-none transition focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                      className="w-full pl-10 pr-4 h-11 text-sm border border-border bg-surface rounded-xl outline-none transition focus:ring-2 focus:ring-primary/30/20 focus:border-primary-500"
                       required
                       disabled={loading}
                     />
@@ -152,7 +155,7 @@ export default function ResetPassword() {
                 </div>
 
                 {error && (
-                  <div className="flex items-center gap-2.5 p-3 bg-red-50 border border-red-100 rounded-lg">
+                  <div className="flex items-center gap-2.5 p-3 bg-red-50 border border-red-100 rounded-xl" role="alert">
                     <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
                     <p className="text-sm text-red-700">{error}</p>
                   </div>
@@ -161,7 +164,7 @@ export default function ResetPassword() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 bg-primary-500 text-white text-sm font-semibold py-2.5 rounded-lg hover:bg-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full flex items-center justify-center gap-2 bg-primary-500 text-white text-sm font-semibold h-11 rounded-xl hover:bg-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <>
@@ -183,15 +186,16 @@ export default function ResetPassword() {
             </>
           ) : (
             <>
-              <h1 className="text-2xl font-bold text-neutral-900 mb-1">Nova senha</h1>
+              <h1 className="text-2xl font-bold text-foreground mb-1">Nova senha</h1>
               <p className="text-sm text-neutral-500 mb-8">
-                Código enviado para <span className="font-medium text-neutral-700">{email}</span>
+                {requestMessage ||
+                  'Se houver uma conta com esses dados, enviamos um código de verificação. Verifique seu e-mail.'}
               </p>
 
               <form onSubmit={handleResetPassword} noValidate className="space-y-4">
                 {/* Código */}
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-600 uppercase tracking-wide mb-1.5">
+                  <label className="mb-1.5 block text-13 font-semibold text-secondary">
                     Código de verificação
                   </label>
                   <input
@@ -200,7 +204,7 @@ export default function ResetPassword() {
                     onChange={(e) => setResetCode(e.target.value.toUpperCase())}
                     placeholder="Ex: 43R9SYF6"
                     maxLength={8}
-                    className="w-full px-4 py-2.5 text-sm border border-neutral-200 bg-white rounded-lg outline-none transition focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 font-mono tracking-widest text-center font-bold"
+                    className="w-full px-4 h-11 text-sm border border-border bg-surface rounded-xl outline-none transition focus:ring-2 focus:ring-primary/30/20 focus:border-primary-500 font-mono tracking-widest text-center font-bold"
                     required
                     disabled={loading}
                   />
@@ -209,7 +213,7 @@ export default function ResetPassword() {
 
                 {/* Nova senha */}
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-600 uppercase tracking-wide mb-1.5">
+                  <label className="mb-1.5 block text-13 font-semibold text-secondary">
                     Nova senha
                   </label>
                   <div className="relative">
@@ -219,7 +223,7 @@ export default function ResetPassword() {
                       value={novaSenha}
                       onChange={(e) => setNovaSenha(e.target.value)}
                       placeholder="Mínimo 8 caracteres"
-                      className="w-full pl-10 pr-10 py-2.5 text-sm border border-neutral-200 bg-white rounded-lg outline-none transition focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                      className="w-full pl-10 pr-10 h-11 text-sm border border-border bg-surface rounded-xl outline-none transition focus:ring-2 focus:ring-primary/30/20 focus:border-primary-500"
                       required
                       disabled={loading}
                     />
@@ -227,7 +231,7 @@ export default function ResetPassword() {
                       type="button"
                       onClick={() => setShowNovaSenha(!showNovaSenha)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
-                      tabIndex={-1}
+                      aria-label={showNovaSenha ? 'Esconder senha' : 'Mostrar senha'}
                     >
                       {showNovaSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -247,7 +251,7 @@ export default function ResetPassword() {
 
                 {/* Confirmar senha */}
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-600 uppercase tracking-wide mb-1.5">
+                  <label className="mb-1.5 block text-13 font-semibold text-secondary">
                     Confirmar senha
                   </label>
                   <div className="relative">
@@ -257,11 +261,11 @@ export default function ResetPassword() {
                       value={confirmaSenha}
                       onChange={(e) => setConfirmaSenha(e.target.value)}
                       placeholder="Repita a nova senha"
-                      className={`w-full pl-10 pr-10 py-2.5 text-sm border rounded-lg outline-none transition focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 ${
-                        confirmaSenha && confirmaSenha !== novaSenha
-                          ? 'border-red-300 bg-red-50'
-                          : 'border-neutral-200 bg-white'
-                      }`}
+                      className={`w-full pl-10 pr-10 h-11 text-sm border rounded-xl outline-none transition focus:ring-2 focus:ring-primary/30/20 focus:border-primary-500 ${
+ confirmaSenha && confirmaSenha !== novaSenha
+ ? 'border-red-300 bg-red-50'
+ : 'border-border bg-surface'
+ }`}
                       required
                       disabled={loading}
                     />
@@ -269,7 +273,7 @@ export default function ResetPassword() {
                       type="button"
                       onClick={() => setShowConfirmaSenha(!showConfirmaSenha)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
-                      tabIndex={-1}
+                      aria-label={showConfirmaSenha ? 'Esconder senha' : 'Mostrar senha'}
                     >
                       {showConfirmaSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -277,7 +281,7 @@ export default function ResetPassword() {
                 </div>
 
                 {error && (
-                  <div className="flex items-center gap-2.5 p-3 bg-red-50 border border-red-100 rounded-lg">
+                  <div className="flex items-center gap-2.5 p-3 bg-red-50 border border-red-100 rounded-xl" role="alert">
                     <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
                     <p className="text-sm text-red-700">{error}</p>
                   </div>
@@ -293,7 +297,7 @@ export default function ResetPassword() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 bg-primary-500 text-white text-sm font-semibold py-2.5 rounded-lg hover:bg-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full flex items-center justify-center gap-2 bg-primary-500 text-white text-sm font-semibold h-11 rounded-xl hover:bg-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <>

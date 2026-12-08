@@ -5,20 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { pacienteService } from '@/services/pacienteService'
 import { prontuarioService } from '@/services/prontuarioService'
 import Link from 'next/link'
-import { 
-  ArrowLeft, 
-  User, 
-  Phone, 
-  Mail, 
-  Calendar, 
-  MapPin,
-  FileText,
-  Edit,
-  UserCircle,
-  Clock,
-  CreditCard,
-  AlertTriangle
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, User, FileText, Edit } from 'lucide-react'
 import Button from '@/components/common/Button'
 import Modal from '@/components/common/Modal'
 import { LoadingSkeleton } from '@/components/common/LoadingSpinner'
@@ -31,6 +18,11 @@ import { ptBR } from 'date-fns/locale'
 import { parseDateSafe } from '@/lib/dateUtils'
 import { getUserRole } from '@/utils/auth'
 import { canAccessModule } from '@/utils/roles'
+import { logger } from '@/lib/logger'
+import Avatar from '@/components/ui/Avatar'
+import Badge from '@/components/ui/Badge'
+import { Card, CardHeader } from '@/components/ui/Card'
+import { Tabs } from '@/components/ui/Tabs'
 
 export default function PacienteDetailPage() {
   const params = useParams()
@@ -42,6 +34,7 @@ export default function PacienteDetailPage() {
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(true)
   const [editModalOpen, setEditModalOpen] = useState(false)
+  const [tab, setTab] = useState('dados')
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' })
 
   const userRole = getUserRole()
@@ -78,7 +71,7 @@ export default function PacienteDetailPage() {
       const statsData = await pacienteService.getStats(pacienteId)
       setStats(statsData)
     } catch (error) {
-      console.error('Erro ao carregar paciente:', error)
+      logger.error('Erro ao carregar paciente:', error)
       showToast('Erro ao carregar dados do paciente', 'error')
     } finally {
       setLoading(false)
@@ -101,7 +94,7 @@ export default function PacienteDetailPage() {
 
   if (loading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6" role="status" aria-label="Carregando paciente">
         <LoadingSkeleton />
       </div>
     )
@@ -109,347 +102,237 @@ export default function PacienteDetailPage() {
 
   if (!paciente) {
     return (
-      <div className="text-center py-12">
-        <User className="w-16 h-16 text-neutral-400 mx-auto mb-4" />
-        <h2 className="text-xl font-semibold text-neutral-900 mb-2">
-          Paciente não encontrado
-        </h2>
-        <p className="text-neutral-600 mb-6">
-          O paciente que você está procurando não existe ou foi removido.
-        </p>
-        <Link href="/pacientes">
-          <Button variant="primary">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Voltar para Pacientes
-          </Button>
-        </Link>
+      <div className="rounded-2xl border border-border bg-surface px-6 py-12 text-center">
+        <User className="mx-auto mb-4 h-12 w-12 text-neutral-300" aria-hidden="true" />
+        <h1 className="mb-2 text-xl font-bold text-foreground">Paciente não encontrado</h1>
+        <p className="mb-6 text-muted-foreground">O paciente que você está procurando não existe ou foi removido.</p>
+        <Button href="/pacientes" icon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}>
+          Voltar para pacientes
+        </Button>
       </div>
     )
   }
 
   const idade = calcularIdade(paciente.data_nascimento)
+  const fmt = (value, pattern = 'dd/MM/yyyy') => {
+    const date = parseDateSafe(value)
+    return date ? format(date, pattern, { locale: ptBR }) : null
+  }
+  const desde = fmt(paciente.created_at, 'MMM/yyyy')
+  const resumo = [
+    idade !== null && !Number.isNaN(idade) ? `${idade} anos` : null,
+    paciente.telefone_principal,
+    desde ? `paciente desde ${desde}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  const tabs = [
+    { value: 'dados', label: 'Dados pessoais' },
+    ...(canViewProntuarios ? [{ value: 'prontuarios', label: 'Prontuários', count: prontuarios.length }] : []),
+    { value: 'frequencia', label: 'Frequência' },
+    ...(canViewRelatorios ? [{ value: 'relatorios', label: 'Relatórios' }] : []),
+  ]
+  const activeTab = tabs.some((t) => t.value === tab) ? tab : 'dados'
+
+  const Info = ({ label, children }) =>
+    children ? (
+      <>
+        <dt className="text-muted-foreground">{label}</dt>
+        <dd className="m-0 font-medium text-foreground">{children}</dd>
+      </>
+    ) : null
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Link href="/pacientes">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="w-4 h-4" />
-            </Button>
-          </Link>
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center">
-              <UserCircle className="w-10 h-10 text-primary-600" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-neutral-900">{paciente.nome_completo}</h1>
-              <div className="flex items-center gap-3 mt-1">
-                {idade && (
-                  <span className="text-neutral-600">{idade} anos</span>
-                )}
-                {!paciente.ativo && (
-                  <span className="px-2 py-1 bg-red-100 text-red-700 text-xs font-medium rounded-full">
-                    Inativo
-                  </span>
-                )}
-              </div>
-            </div>
+    <div className="flex flex-col gap-5">
+      {/* Trilha */}
+      <nav aria-label="Trilha" className="flex items-center gap-2 text-sm">
+        <Link href="/pacientes" className="rounded font-medium text-primary hover:text-primary-hover">
+          Pacientes
+        </Link>
+        <span className="text-subtle" aria-hidden="true">
+          /
+        </span>
+        <span className="truncate text-secondary" aria-current="page">
+          {paciente.nome_completo}
+        </span>
+      </nav>
+
+      {/* Resumo do paciente */}
+      <section
+        aria-label="Resumo do paciente"
+        className="flex flex-wrap items-center gap-5 rounded-2xl border border-border bg-surface p-5 sm:p-6"
+      >
+        <Avatar name={paciente.nome_completo} size="xl" tone={paciente.ativo ? 'auto' : 'neutral'} />
+        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-26">{paciente.nome_completo}</h1>
+            <Badge tone={paciente.ativo ? 'success' : 'neutral'}>{paciente.ativo ? 'Ativo' : 'Inativo'}</Badge>
           </div>
+          {resumo && <span className="text-sm text-muted-foreground">{resumo}</span>}
         </div>
-        
-        <Button onClick={handleEdit} variant="secondary" icon={<Edit className="w-4 h-4" />}>
-          Editar
-        </Button>
-      </div>
-
-      {/* Stats Cards */}
-      {stats && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-lg p-4 shadow-sm border border-neutral-200">
-            <p className="text-sm text-neutral-600">Total Consultas</p>
-            <p className="text-2xl font-bold text-neutral-900">{stats.total_consultas}</p>
-          </div>
-          <div className="bg-white rounded-lg p-4 shadow-sm border border-neutral-200">
-            <p className="text-sm text-neutral-600">Realizadas</p>
-            <p className="text-2xl font-bold text-green-600">{stats.consultas_realizadas}</p>
-          </div>
-          <div className="bg-white rounded-lg p-4 shadow-sm border border-neutral-200">
-            <p className="text-sm text-neutral-600">Canceladas</p>
-            <p className="text-2xl font-bold text-yellow-600">{stats.consultas_canceladas}</p>
-          </div>
-          <div className="bg-white rounded-lg p-4 shadow-sm border border-neutral-200">
-            <p className="text-sm text-neutral-600">Faltas</p>
-            <p className="text-2xl font-bold text-red-600">{stats.consultas_faltou}</p>
-          </div>
-        </div>
-      )}
-
-      {/* Main Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column - Main Info */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Dados Pessoais */}
-          <div className="bg-white rounded-lg p-6 shadow-sm border border-neutral-200">
-            <h2 className="text-lg font-semibold text-neutral-900 mb-4 flex items-center gap-2">
-              <User className="w-5 h-5" />
-              Dados Pessoais
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="text-xs text-neutral-500 mb-1">Nome Completo</p>
-                <p className="text-sm font-medium text-neutral-900">{paciente.nome_completo}</p>
-              </div>
-              {paciente.cpf && (
-                <div>
-                  <p className="text-xs text-neutral-500 mb-1">CPF</p>
-                  <p className="text-sm text-neutral-700">{paciente.cpf}</p>
-                </div>
-              )}
-              {paciente.data_nascimento && (
-                <div>
-                  <p className="text-xs text-neutral-500 mb-1">Data de Nascimento</p>
-                  <p className="text-sm text-neutral-700">
-                    {(() => {
-                      const date = parseDateSafe(paciente.data_nascimento)
-                      return date ? format(date, 'dd/MM/yyyy', { locale: ptBR }) : 'Data inválida'
-                    })()}
-                    {idade && ` (${idade} anos)`}
-                  </p>
-                </div>
-              )}
-              {paciente.sexo && (
-                <div>
-                  <p className="text-xs text-neutral-500 mb-1">Sexo</p>
-                  <p className="text-sm text-neutral-700">
-                    {paciente.sexo === 'M' ? 'Masculino' : paciente.sexo === 'F' ? 'Feminino' : 'Outro'}
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Contato */}
-          <div className="bg-white rounded-lg p-6 shadow-sm border border-neutral-200">
-            <h2 className="text-lg font-semibold text-neutral-900 mb-4 flex items-center gap-2">
-              <Phone className="w-5 h-5" />
-              Contato
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {paciente.telefone_principal && (
-                <div>
-                  <p className="text-xs text-neutral-500 mb-1">Telefone Principal</p>
-                  <p className="text-sm text-neutral-700 flex items-center gap-2">
-                    <Phone className="w-4 h-4" />
-                    {paciente.telefone_principal}
-                  </p>
-                </div>
-              )}
-              {paciente.telefone_secundario && (
-                <div>
-                  <p className="text-xs text-neutral-500 mb-1">Telefone Secundário</p>
-                  <p className="text-sm text-neutral-700 flex items-center gap-2">
-                    <Phone className="w-4 h-4" />
-                    {paciente.telefone_secundario}
-                  </p>
-                </div>
-              )}
-              {paciente.email && (
-                <div className="md:col-span-2">
-                  <p className="text-xs text-neutral-500 mb-1">E-mail</p>
-                  <p className="text-sm text-neutral-700 flex items-center gap-2">
-                    <Mail className="w-4 h-4" />
-                    {paciente.email}
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Endereço */}
-          {(paciente.endereco || paciente.cidade || paciente.estado) && (
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-neutral-200">
-              <h2 className="text-lg font-semibold text-neutral-900 mb-4 flex items-center gap-2">
-                <MapPin className="w-5 h-5" />
-                Endereço
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {paciente.endereco && (
-                  <div className="md:col-span-2">
-                    <p className="text-xs text-neutral-500 mb-1">Endereço</p>
-                    <p className="text-sm text-neutral-700">{paciente.endereco}</p>
-                  </div>
-                )}
-                {paciente.cidade && (
-                  <div>
-                    <p className="text-xs text-neutral-500 mb-1">Cidade</p>
-                    <p className="text-sm text-neutral-700">{paciente.cidade}</p>
-                  </div>
-                )}
-                {paciente.estado && (
-                  <div>
-                    <p className="text-xs text-neutral-500 mb-1">Estado</p>
-                    <p className="text-sm text-neutral-700">{paciente.estado}</p>
-                  </div>
-                )}
-                {paciente.cep && (
-                  <div>
-                    <p className="text-xs text-neutral-500 mb-1">CEP</p>
-                    <p className="text-sm text-neutral-700">{paciente.cep}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Observações */}
-          {paciente.observacoes && (
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-neutral-200">
-              <h2 className="text-lg font-semibold text-neutral-900 mb-3 flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5" />
-                Observações
-              </h2>
-              <p className="text-neutral-700 whitespace-pre-wrap">{paciente.observacoes}</p>
-            </div>
-          )}
-        </div>
-
-        {/* Right Column - Sidebar */}
-        <div className="space-y-6">
+        <div className="flex flex-wrap gap-2.5">
+          <Button type="button" onClick={handleEdit} variant="secondary" icon={<Edit className="h-4 w-4" aria-hidden="true" />}>
+            Editar
+          </Button>
           {canViewProntuarios && (
-          <div className="bg-white rounded-lg p-6 shadow-sm border border-neutral-200">
-            <h2 className="text-lg font-semibold text-neutral-900 mb-4 flex items-center gap-2">
-              <FileText className="w-5 h-5" />
+            <Button href={`/prontuarios?paciente_id=${pacienteId}`} icon={<FileText className="h-4 w-4" aria-hidden="true" />}>
               Prontuários
-            </h2>
-            {prontuarios.length > 0 ? (
-              <div className="space-y-3">
-                {prontuarios.slice(0, 5).map((p) => (
-                  <Link 
-                    key={p.id} 
-                    href={`/prontuarios/${p.id}`}
-                    className="block p-3 bg-neutral-50 rounded-lg hover:bg-neutral-100 transition-colors"
-                  >
-                    <p className="text-sm font-medium text-neutral-900">{p.titulo}</p>
-                    <p className="text-xs text-neutral-500 mt-1">
-                      {(() => {
-                        const date = parseDateSafe(p.data_criacao)
-                        return date ? format(date, 'dd/MM/yyyy', { locale: ptBR }) : 'Data inválida'
-                      })()}
-                    </p>
-                  </Link>
-                ))}
-                {prontuarios.length > 5 && (
-                  <p className="text-xs text-neutral-500 text-center">
-                    E mais {prontuarios.length - 5} prontuário(s)...
-                  </p>
-                )}
-              </div>
-            ) : (
-              <p className="text-sm text-neutral-500">Nenhum prontuário registrado</p>
-            )}
-            <Link 
-              href={`/prontuarios?paciente_id=${pacienteId}`}
-              className="inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-colors duration-200 bg-neutral-200 text-neutral-900 hover:bg-neutral-300 active:bg-neutral-400 px-3 py-1.5 text-sm w-full mt-4"
-            >
-              Ver Todos os Prontuários
-            </Link>
-          </div>
-          )}
-
-          {/* Metadados */}
-          <div className="bg-white rounded-lg p-6 shadow-sm border border-neutral-200">
-            <h2 className="text-lg font-semibold text-neutral-900 mb-4 flex items-center gap-2">
-              <Clock className="w-5 h-5" />
-              Informações do Registro
-            </h2>
-            <div className="space-y-3">
-              <div>
-                <p className="text-xs text-neutral-500 mb-1">Cadastrado em</p>
-                <p className="text-sm text-neutral-700">
-                  {paciente.created_at && (() => {
-                    const date = parseDateSafe(paciente.created_at)
-                    return date ? format(date, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : 'Data inválida'
-                  })()}
-                </p>
-              </div>
-              {paciente.updated_at && paciente.updated_at !== paciente.created_at && (
-                <div>
-                  <p className="text-xs text-neutral-500 mb-1">Última atualização</p>
-                  <p className="text-sm text-neutral-700">
-                    {(() => {
-                      const date = parseDateSafe(paciente.updated_at)
-                      return date ? format(date, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : 'Data inválida'
-                    })()}
-                  </p>
-                </div>
-              )}
-              <div>
-                <p className="text-xs text-neutral-500 mb-1">Status</p>
-                <p className={`text-sm font-medium ${paciente.ativo ? 'text-green-600' : 'text-red-600'}`}>
-                  {paciente.ativo ? 'Ativo' : 'Inativo'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Responsável Financeiro */}
-          {(paciente.responsavel_nome || paciente.responsavel_cpf) && (
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-neutral-200">
-              <h2 className="text-lg font-semibold text-neutral-900 mb-4 flex items-center gap-2">
-                <CreditCard className="w-5 h-5" />
-                Responsável Financeiro
-              </h2>
-              <div className="space-y-3">
-                {paciente.responsavel_nome && (
-                  <div>
-                    <p className="text-xs text-neutral-500 mb-1">Nome</p>
-                    <p className="text-sm text-neutral-700">{paciente.responsavel_nome}</p>
-                  </div>
-                )}
-                {paciente.responsavel_cpf && (
-                  <div>
-                    <p className="text-xs text-neutral-500 mb-1">CPF</p>
-                    <p className="text-sm text-neutral-700">{paciente.responsavel_cpf}</p>
-                  </div>
-                )}
-                {paciente.responsavel_telefone && (
-                  <div>
-                    <p className="text-xs text-neutral-500 mb-1">Telefone</p>
-                    <p className="text-sm text-neutral-700">{paciente.responsavel_telefone}</p>
-                  </div>
-                )}
-              </div>
-            </div>
+            </Button>
           )}
         </div>
-      </div>
+      </section>
 
-      {canViewRelatorios && (
-      <div className="mt-8">
-        <RelatoriosList pacienteId={pacienteId} />
-      </div>
-      )}
+      <Tabs label="Seções do paciente" options={tabs} value={activeTab} onChange={setTab} idPrefix="paciente-tab" />
 
-      {/* Frequência de Atendimentos */}
-      <div className="mt-8">
-        <FrequenciaCard pacienteId={pacienteId} />
-      </div>
-
-      {/* Edit Modal */}
-      {editModalOpen && (
-        <Modal
-          isOpen={editModalOpen}
-          onClose={() => setEditModalOpen(false)}
-          title="Editar Paciente"
-          size="large"
+      <div className="flex flex-wrap items-start gap-6">
+        <div
+          role="tabpanel"
+          aria-labelledby={`paciente-tab-${activeTab}`}
+          className="flex min-w-0 flex-[999_1_520px] flex-col gap-4"
         >
-          <PacienteForm
-            paciente={paciente}
-            onSuccess={handleSave}
-            onCancel={() => setEditModalOpen(false)}
-          />
+          {activeTab === 'dados' && (
+            <>
+              <Card as="section" className="p-5">
+                <h2 className="mb-4 text-15 font-bold text-foreground">Dados pessoais</h2>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-sm">
+                  <Info label="Nome">{paciente.nome_completo}</Info>
+                  <Info label="CPF">{paciente.cpf}</Info>
+                  <Info label="Nascimento">
+                    {paciente.data_nascimento
+                      ? `${fmt(paciente.data_nascimento) || 'Data inválida'}${idade ? ` (${idade} anos)` : ''}`
+                      : null}
+                  </Info>
+                  <Info label="Sexo">
+                    {paciente.sexo ? (paciente.sexo === 'M' ? 'Masculino' : paciente.sexo === 'F' ? 'Feminino' : 'Outro') : null}
+                  </Info>
+                </dl>
+              </Card>
+
+              <Card as="section" className="p-5">
+                <h2 className="mb-4 text-15 font-bold text-foreground">Contato</h2>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-sm">
+                  <Info label="Telefone">{paciente.telefone_principal}</Info>
+                  <Info label="Telefone 2">{paciente.telefone_secundario}</Info>
+                  <Info label="E-mail">{paciente.email && <span className="break-all">{paciente.email}</span>}</Info>
+                </dl>
+                {!paciente.telefone_principal && !paciente.telefone_secundario && !paciente.email && (
+                  <p className="text-sm text-muted-foreground">Nenhum contato cadastrado.</p>
+                )}
+              </Card>
+
+              {(paciente.endereco || paciente.cidade || paciente.estado) && (
+                <Card as="section" className="p-5">
+                  <h2 className="mb-4 text-15 font-bold text-foreground">Endereço</h2>
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-sm">
+                    <Info label="Endereço">{paciente.endereco}</Info>
+                    <Info label="Cidade">{paciente.cidade}</Info>
+                    <Info label="Estado">{paciente.estado}</Info>
+                    <Info label="CEP">{paciente.cep}</Info>
+                  </dl>
+                </Card>
+              )}
+
+              {paciente.observacoes && (
+                <Card as="section" className="p-5">
+                  <h2 className="mb-3 text-15 font-bold text-foreground">Observações</h2>
+                  <p className="whitespace-pre-wrap text-15 leading-relaxed text-body">{paciente.observacoes}</p>
+                </Card>
+              )}
+            </>
+          )}
+
+          {activeTab === 'prontuarios' && canViewProntuarios && (
+            <Card as="section" className="overflow-hidden">
+              <CardHeader
+                title="Prontuários"
+                action={
+                  <Link
+                    href={`/prontuarios?paciente_id=${pacienteId}`}
+                    className="rounded text-sm font-semibold text-primary hover:text-primary-hover"
+                  >
+                    Ver todos
+                  </Link>
+                }
+              />
+              {prontuarios.length > 0 ? (
+                <ul>
+                  {prontuarios.map((p) => (
+                    <li key={p.id} className="border-b border-border-subtle last:border-b-0">
+                      <Link
+                        href={`/prontuarios/${p.id}`}
+                        className="flex min-h-[56px] items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                      >
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate text-sm font-semibold text-foreground">{p.titulo}</span>
+                          <span className="text-13 text-muted-foreground">
+                            {fmt(p.data_criacao) || 'Data inválida'}
+                          </span>
+                        </span>
+                        <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-5 py-6 text-sm text-muted-foreground">Nenhum prontuário registrado.</p>
+              )}
+            </Card>
+          )}
+
+          {activeTab === 'frequencia' && <FrequenciaCard pacienteId={pacienteId} />}
+
+          {activeTab === 'relatorios' && canViewRelatorios && <RelatoriosList pacienteId={pacienteId} />}
+        </div>
+
+        {/* Coluna lateral */}
+        <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+          {stats && (
+            <Card as="section" aria-label="Consultas" className="flex flex-col gap-3 p-5">
+              <h2 className="text-15 font-bold text-foreground">Consultas</h2>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { label: 'Total', value: stats.total_consultas, tone: 'text-foreground' },
+                  { label: 'Realizadas', value: stats.consultas_realizadas, tone: 'text-success' },
+                  { label: 'Canceladas', value: stats.consultas_canceladas, tone: 'text-warning' },
+                  { label: 'Faltas', value: stats.consultas_faltou, tone: 'text-danger' },
+                ].map((s) => (
+                  <div key={s.label} className="flex flex-col gap-0.5 rounded-xl bg-background p-3">
+                    <span className="text-13 text-muted-foreground">{s.label}</span>
+                    <span className={`text-xl font-bold tabular-nums ${s.tone}`}>{s.value ?? 0}</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+
+          {(paciente.responsavel_nome || paciente.responsavel_cpf) && (
+            <Card as="section" aria-label="Responsável financeiro" className="flex flex-col gap-3 p-5">
+              <h2 className="text-15 font-bold text-foreground">Responsável financeiro</h2>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-sm">
+                <Info label="Nome">{paciente.responsavel_nome}</Info>
+                <Info label="CPF">{paciente.responsavel_cpf}</Info>
+                <Info label="Telefone">{paciente.responsavel_telefone}</Info>
+              </dl>
+            </Card>
+          )}
+
+          <Card as="section" aria-label="Informações do registro" className="flex flex-col gap-3 p-5">
+            <h2 className="text-15 font-bold text-foreground">Informações do registro</h2>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-sm">
+              <Info label="Cadastro">{fmt(paciente.created_at, "dd/MM/yyyy 'às' HH:mm")}</Info>
+              {paciente.updated_at && paciente.updated_at !== paciente.created_at && (
+                <Info label="Atualizado">{fmt(paciente.updated_at, "dd/MM/yyyy 'às' HH:mm")}</Info>
+              )}
+              <Info label="Situação">{paciente.ativo ? 'Ativo' : 'Inativo'}</Info>
+            </dl>
+          </Card>
+        </aside>
+      </div>
+
+      {editModalOpen && (
+        <Modal isOpen={editModalOpen} onClose={() => setEditModalOpen(false)} title="Editar paciente" size="xl">
+          <PacienteForm paciente={paciente} onSuccess={handleSave} onCancel={() => setEditModalOpen(false)} />
         </Modal>
       )}
 
@@ -457,7 +340,7 @@ export default function PacienteDetailPage() {
         show={toast.show}
         message={toast.message}
         type={toast.type}
-        onClose={() => setToast(prev => ({ ...prev, show: false }))}
+        onClose={() => setToast((prev) => ({ ...prev, show: false }))}
       />
     </div>
   )

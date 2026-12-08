@@ -1,4 +1,5 @@
 import * as api from '@/lib/api'
+import { logger } from '@/lib/logger'
 
 export const prontuarioService = {
   // ============== PRONTUÁRIOS ==============
@@ -18,7 +19,7 @@ export const prontuarioService = {
     try {
       return await api.createProntuario(prontuario)
     } catch (error) {
-      console.error('❌ [SERVICE] Erro ao criar prontuário:', error)
+      logger.error('[SERVICE] Erro ao criar prontuário:', error)
       throw error
     }
   },
@@ -28,7 +29,7 @@ export const prontuarioService = {
     try {
       return await api.updateProntuario(id, prontuario)
     } catch (error) {
-      console.error('❌ [SERVICE] Erro ao atualizar prontuário:', error)
+      logger.error('[SERVICE] Erro ao atualizar prontuário:', error)
       throw error
     }
   },

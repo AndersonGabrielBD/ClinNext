@@ -14,6 +14,48 @@ logger = logging.getLogger(__name__)
 
 financeiro_bp = Blueprint('financeiro', __name__)
 
+TIPOS_VALOR_VALIDOS = frozenset({'credito', 'debito'})
+STATUS_LANCAMENTO_VALIDOS = frozenset({'pendente', 'pago', 'cancelado'})
+# Teto de sanidade: acima disso é quase certamente erro de digitação
+# (ex.: centavos digitados como reais) e não um lançamento real.
+VALOR_LANCAMENTO_MAXIMO = 10_000_000
+
+
+def _validar_valor_lancamento(valor):
+    """
+    Valida o campo `valor` de um lançamento financeiro.
+
+    Retorna (valor_float, None) ou (None, mensagem_de_erro). A checagem antiga
+    era só `if not data.get('valor')`, que barra 0 mas aceita valor negativo,
+    string não numérica e valores absurdos — todos distorcem os relatórios
+    financeiros que somam esses lançamentos.
+    """
+    if valor is None or valor == '':
+        return None, 'Campo valor é obrigatório'
+    try:
+        valor_float = float(valor)
+    except (TypeError, ValueError):
+        return None, 'Campo valor deve ser numérico'
+    if valor_float != valor_float or valor_float in (float('inf'), float('-inf')):
+        return None, 'Campo valor deve ser numérico'
+    if valor_float <= 0:
+        return None, 'Campo valor deve ser maior que zero'
+    if valor_float > VALOR_LANCAMENTO_MAXIMO:
+        return None, f'Campo valor excede o limite permitido ({VALOR_LANCAMENTO_MAXIMO:,.2f})'
+    return round(valor_float, 2), None
+
+
+def _validar_enums_lancamento(data):
+    """Valida tipo_valor/status quando presentes. Retorna mensagem de erro ou None."""
+    tipo_valor = data.get('tipo_valor')
+    if tipo_valor is not None and tipo_valor not in TIPOS_VALOR_VALIDOS:
+        return f"tipo_valor inválido. Use um de: {', '.join(sorted(TIPOS_VALOR_VALIDOS))}"
+
+    status = data.get('status')
+    if status is not None and status not in STATUS_LANCAMENTO_VALIDOS:
+        return f"status inválido. Use um de: {', '.join(sorted(STATUS_LANCAMENTO_VALIDOS))}"
+    return None
+
 
 @financeiro_bp.route('/diagnostico', methods=['GET'])
 @require_auth
@@ -62,7 +104,7 @@ def diagnostico_financeiro():
 
     except Exception as e:
         logger.error(f"❌ [DIAG] {str(e)}", exc_info=True)
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 _PAGE_SIZE_DEFAULT = 100
@@ -129,7 +171,7 @@ def get_lancamentos():
 
     except Exception as e:
         logger.error(f"[FINANCEIRO] Erro ao buscar lançamentos: {e}", exc_info=True)
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @financeiro_bp.route('/lancamentos/<lancamento_id>', methods=['GET'])
@@ -171,9 +213,16 @@ def create_lancamento():
         # Validações básicas
         if not data.get('descricao'):
             return jsonify({'error': 'Campo descricao é obrigatório'}), 400
-        if not data.get('valor'):
-            return jsonify({'error': 'Campo valor é obrigatório'}), 400
-        
+
+        valor, erro = _validar_valor_lancamento(data.get('valor'))
+        if erro:
+            return jsonify({'error': erro}), 400
+        data['valor'] = valor
+
+        erro_enum = _validar_enums_lancamento(data)
+        if erro_enum:
+            return jsonify({'error': erro_enum}), 400
+
         # Limpar campos de data vazios
         if data.get('data_vencimento') == '':
             data['data_vencimento'] = None
@@ -199,7 +248,8 @@ def create_lancamento():
         return jsonify(lancamento), 201
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[FINANCEIRO] Erro inesperado em create_lancamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @financeiro_bp.route('/lancamentos/<lancamento_id>', methods=['PUT'])
@@ -219,7 +269,18 @@ def update_lancamento(lancamento_id):
         existing = repo.get_by_id(lancamento_id)
         if not existing:
             return jsonify({'error': 'Lançamento não encontrado'}), 404
-        
+
+        # Só valida `valor` se ele veio no payload — update é parcial.
+        if 'valor' in data:
+            valor, erro = _validar_valor_lancamento(data.get('valor'))
+            if erro:
+                return jsonify({'error': erro}), 400
+            data['valor'] = valor
+
+        erro_enum = _validar_enums_lancamento(data)
+        if erro_enum:
+            return jsonify({'error': erro_enum}), 400
+
         # Limpar campos de data vazios
         if data.get('data_vencimento') == '':
             data['data_vencimento'] = None
@@ -243,7 +304,8 @@ def update_lancamento(lancamento_id):
         return jsonify(lancamento), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[FINANCEIRO] Erro inesperado em update_lancamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @financeiro_bp.route('/lancamentos/<lancamento_id>', methods=['DELETE'])
@@ -267,7 +329,8 @@ def delete_lancamento(lancamento_id):
         return jsonify({'message': 'Lançamento deletado com sucesso'}), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[FINANCEIRO] Erro inesperado em delete_lancamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 def _build_resumo_financeiro(clinica_id, data_inicio=None, data_fim=None):
@@ -307,7 +370,7 @@ def get_resumo_financeiro():
 
     except Exception as e:
         logger.error(f"❌ [FINANCEIRO] Erro crítico: {str(e)}", exc_info=True)
-        return jsonify({'error': str(e), 'type': type(e).__name__}), 500
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 def _build_pendencias(clinica_id, data_inicio=None, data_fim=None):
@@ -373,4 +436,5 @@ def get_pendencias():
         return jsonify(pendencias), 200
 
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[FINANCEIRO] Erro inesperado em get_pendencias')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

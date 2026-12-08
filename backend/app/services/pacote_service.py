@@ -184,14 +184,49 @@ class PacoteService:
     # PACOTES
     # =========================================================================
 
-    def _snapshot_valores_tipos(self, tipo_ids: List[str]) -> Dict[str, Decimal]:
+    def _assert_pacote_da_clinica(self, pacote_id: str, clinica_id: str) -> Dict:
+        """
+        Garante que o pacote existe E pertence à clínica do usuário.
+
+        Necessário porque `pacote_itens` não tem coluna `clinica_id` — o vínculo
+        com o tenant existe apenas via `pacotes.clinica_id`. Sem esta checagem,
+        operações em pacote_itens filtradas só por `pacote_id` atingiriam itens
+        de outra clínica.
+        """
+        resp = self.supabase.table('pacotes') \
+            .select('id, clinica_id') \
+            .eq('id', pacote_id) \
+            .eq('clinica_id', clinica_id) \
+            .execute()
+        rows = resp.data or []
+        if not rows:
+            raise ValueError('Pacote não encontrado')
+        return rows[0]
+
+    def _snapshot_valores_tipos(self, tipo_ids: List[str], clinica_id: str) -> Dict[str, Decimal]:
+        """
+        Lê o valor_sessao dos tipos informados, restrito à clínica do usuário.
+
+        Rejeita a operação inteira se algum tipo referenciado não pertencer à
+        clínica — caso contrário um cliente poderia montar um pacote apontando
+        para o tipo (e a tabela de preços) de outra clínica.
+        """
         if not tipo_ids:
             return {}
         resp = self.supabase.table('tipos_profissional') \
             .select('id, valor_sessao') \
             .in_('id', tipo_ids) \
+            .eq('clinica_id', clinica_id) \
             .execute()
-        return {row['id']: Decimal(str(row['valor_sessao'])) for row in (resp.data or [])}
+        valores = {row['id']: Decimal(str(row['valor_sessao'])) for row in (resp.data or [])}
+
+        desconhecidos = set(tipo_ids) - set(valores)
+        if desconhecidos:
+            raise ValueError(
+                'Tipo de profissional inválido ou não pertence a esta clínica: '
+                + ', '.join(sorted(desconhecidos))
+            )
+        return valores
 
     def listar_pacotes(self, clinica_id: str, ativo: Optional[bool] = None) -> List[Dict]:
         """Lista pacotes via RPC otimizada (única query com itens agregados)."""
@@ -243,12 +278,12 @@ class PacoteService:
                      criado_por: str, observacoes: Optional[str] = None) -> Dict:
         def operation():
             tipo_ids = [it['tipo_profissional_id'] for it in itens]
-            valores = self._snapshot_valores_tipos(tipo_ids)
+            valores = self._snapshot_valores_tipos(tipo_ids, clinica_id)
 
             itens_payload = []
             valor_total = Decimal('0')
             for it in itens:
-                vs = valores.get(it['tipo_profissional_id'], Decimal('0'))
+                vs = valores[it['tipo_profissional_id']]
                 qt = int(it.get('quantidade_sessoes', 1))
                 subtotal = vs * qt
                 valor_total += subtotal
@@ -286,6 +321,11 @@ class PacoteService:
 
     def atualizar_pacote(self, pacote_id: str, clinica_id: str, dados: Dict) -> Dict:
         def operation():
+            # Valida a posse ANTES de qualquer escrita: as operações em
+            # pacote_itens abaixo só conseguem filtrar por pacote_id (a tabela
+            # não tem clinica_id), então esta é a única barreira de tenant.
+            self._assert_pacote_da_clinica(pacote_id, clinica_id)
+
             finance_patch = {
                 k: dados.pop(k)
                 for k in list(dados.keys())
@@ -309,12 +349,12 @@ class PacoteService:
 
                 if itens:
                     tipo_ids = [it['tipo_profissional_id'] for it in itens]
-                    valores = self._snapshot_valores_tipos(tipo_ids)
+                    valores = self._snapshot_valores_tipos(tipo_ids, clinica_id)
 
                     itens_payload = []
                     valor_total = Decimal('0')
                     for it in itens:
-                        vs = valores.get(it['tipo_profissional_id'], Decimal('0'))
+                        vs = valores[it['tipo_profissional_id']]
                         qt = int(it.get('quantidade_sessoes', 1))
                         valor_total += vs * qt
                         item = {
@@ -331,6 +371,7 @@ class PacoteService:
                     self.supabase.table('pacotes') \
                         .update({'valor_total': float(valor_total)}) \
                         .eq('id', pacote_id) \
+                        .eq('clinica_id', clinica_id) \
                         .execute()
 
             if finance_patch:

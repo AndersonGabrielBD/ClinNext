@@ -31,14 +31,24 @@ def log_access(resource_type: str, action: str = 'view', id_param: str = None):
                     return result
 
                 resource_id = kwargs.get(id_param) if id_param else None
+                status = _extract_status_code(result)
+
+                # Uma tentativa barrada (403/404) não pode ser registrada como
+                # se o dado tivesse sido acessado — a trilha LGPD precisa
+                # distinguir "acessou" de "tentou e foi negado".
+                if status is not None and status >= 400:
+                    effective_action = f'{action}_denied'
+                else:
+                    effective_action = action
 
                 _write_audit_log(
                     clinica_id=user.get('clinica_id'),
                     user_id=user.get('id'),
                     user_role=user.get('role'),
-                    action=action,
+                    action=effective_action,
                     resource_type=resource_type,
                     resource_id=resource_id,
+                    details={'status_code': status} if status is not None else None,
                 )
             except Exception as e:
                 logger.warning(f"[AUDIT] Falha ao registrar audit log: {e}")
@@ -47,6 +57,20 @@ def log_access(resource_type: str, action: str = 'view', id_param: str = None):
 
         return decorated_function
     return decorator
+
+
+def _extract_status_code(result):
+    """
+    Extrai o status HTTP do retorno de uma view Flask.
+
+    Views retornam `body`, `(body, status)` ou `(body, status, headers)`.
+    Retorna None quando não dá para determinar (ex.: um Response já montado
+    sem tupla), caso em que o acesso é tratado como bem-sucedido.
+    """
+    if isinstance(result, tuple) and len(result) >= 2 and isinstance(result[1], int):
+        return result[1]
+    status = getattr(result, 'status_code', None)
+    return status if isinstance(status, int) else None
 
 
 def audit_log_entry(clinica_id, user_id, user_role, action, resource_type, resource_id=None, details=None):

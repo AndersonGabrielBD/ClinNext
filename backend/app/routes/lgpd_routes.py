@@ -4,6 +4,7 @@ Rotas LGPD — Data Subject Requests (DSR).
 Permite exportação e anonimização de dados de pacientes,
 conforme Lei Geral de Proteção de Dados (Lei 13.709/2018).
 """
+import hashlib
 import logging
 from flask import Blueprint, jsonify
 from app.utils.jwt_utils import require_auth, require_roles, get_current_user
@@ -14,6 +15,17 @@ from database.supabase_client import get_supabase_client
 logger = logging.getLogger(__name__)
 
 lgpd_bp = Blueprint('lgpd', __name__, url_prefix='/lgpd')
+
+
+def _hash_para_auditoria(valor: str) -> str:
+    """
+    Hash estável do valor original, para conferência posterior sem reter o dado.
+
+    Usa SHA-256 em vez do hash() nativo: hash() de str é randomizado por
+    processo (PYTHONHASHSEED), então o mesmo nome geraria valores diferentes a
+    cada restart — inútil como evidência de auditoria.
+    """
+    return hashlib.sha256((valor or '').encode('utf-8')).hexdigest()
 
 
 @lgpd_bp.route('/export/<paciente_id>', methods=['GET'])
@@ -139,7 +151,7 @@ def anonymize_patient(paciente_id):
             resource_id=paciente_id,
             details={
                 'tipo': 'dsr_anonymize',
-                'nome_original_hash': hash(nome_original),
+                'nome_original_hash': _hash_para_auditoria(nome_original),
                 'campos_anonimizados': list(anon_data.keys()),
             },
         )

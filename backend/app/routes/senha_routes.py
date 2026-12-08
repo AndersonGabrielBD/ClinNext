@@ -3,6 +3,7 @@ import logging
 
 from flask import Blueprint, request, jsonify
 
+from app.extensions import limiter
 from app.utils.jwt_utils import require_auth, get_current_user
 from database.supabase_client import get_auth_client
 
@@ -10,7 +11,10 @@ logger = logging.getLogger(__name__)
 
 senha_bp = Blueprint('senha', __name__)
 
+# A rota reverifica a senha ATUAL via sign_in_with_password: sem limite, um
+# token válido (inclusive roubado) permitiria força bruta contra a senha do dono.
 @senha_bp.route('/change-password', methods=['POST'])
+@limiter.limit('10 per minute')
 @require_auth
 def change_password():
     """Trocar senha do usuário autenticado"""

@@ -19,6 +19,7 @@ import Toast from '@/components/common/Toast'
 import { format, endOfMonth } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { parseDateSafe, getTodayBrazil } from '@/lib/dateUtils'
+import { logger } from '@/lib/logger'
 
 function defaultPeriodo() {
   const hoje = getTodayBrazil()
@@ -64,7 +65,7 @@ export default function FrequenciaPage() {
       })
       setDados(data)
     } catch (error) {
-      console.error('Erro ao carregar dados:', error)
+      logger.error('Erro ao carregar dados:', error)
       showToast('Erro ao carregar dados de frequência', 'error')
     } finally {
       setLoading(false)
@@ -111,7 +112,7 @@ export default function FrequenciaPage() {
       window.URL.revokeObjectURL(url)
       showToast('PDF gerado com sucesso!', 'success')
     } catch (error) {
-      console.error('Erro ao exportar PDF:', error)
+      logger.error('Erro ao exportar PDF:', error)
       showToast('Erro ao exportar relatório em PDF', 'error')
     } finally {
       setExportingPdf(false)
@@ -164,7 +165,7 @@ export default function FrequenciaPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl p-4 shadow-card border border-neutral-100 overflow-hidden animate-fade-in">
+      <div className="bg-surface rounded-2xl p-4 border border-border-subtle overflow-hidden animate-fade-in">
         <div className="flex flex-col gap-4 min-w-0">
           <div className="flex flex-col lg:flex-row flex-wrap gap-3 lg:items-end">
             <div className="flex items-center gap-2 flex-shrink-0">
@@ -178,7 +179,7 @@ export default function FrequenciaPage() {
                 value={dataInicio}
                 max={dataFim}
                 onChange={(e) => setDataInicio(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-neutral-200 rounded-xl bg-white outline-none transition-all duration-150 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                className="input-field bg-surface outline-none transition-all duration-150 focus:ring-2 focus:ring-primary/30/20 focus:border-primary-500"
               />
               <span className="text-neutral-400 text-sm hidden sm:inline">até</span>
               <label className="text-xs text-neutral-500 sm:hidden">Fim</label>
@@ -187,7 +188,7 @@ export default function FrequenciaPage() {
                 value={dataFim}
                 min={dataInicio}
                 onChange={(e) => setDataFim(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-neutral-200 rounded-xl bg-white outline-none transition-all duration-150 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                className="input-field bg-surface outline-none transition-all duration-150 focus:ring-2 focus:ring-primary/30/20 focus:border-primary-500"
               />
             </div>
             <p className="text-sm font-medium text-neutral-700 capitalize lg:ml-2 truncate">
@@ -212,7 +213,7 @@ export default function FrequenciaPage() {
             <button
               onClick={handleExportPdf}
               disabled={exportingPdf || loading || dataInicio > dataFim}
-              className="w-full sm:w-auto px-4 py-2.5 text-sm font-semibold bg-primary-500 text-white rounded-xl hover:bg-primary-600 hover:shadow-md active:scale-[0.97] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-none whitespace-nowrap shadow-sm"
+              className="w-full sm:w-auto px-4 py-2.5 text-sm font-semibold bg-primary-500 text-white rounded-xl hover:bg-primary-600 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-none whitespace-nowrap"
             >
               <FileDown className="w-4 h-4 flex-shrink-0" />
               {exportingPdf ? 'Gerando...' : 'Exportar PDF'}
@@ -229,7 +230,7 @@ export default function FrequenciaPage() {
             </div>
             <div>
               <p className="text-sm text-neutral-500">Total no período</p>
-              <p className="text-3xl font-bold text-neutral-900">{totalEventos}</p>
+              <p className="text-3xl font-bold text-foreground">{totalEventos}</p>
               <p className="text-xs text-neutral-400 mt-0.5">{somenteFaltas ? 'Registros de falta' : 'Atendimentos (compareceu)'}</p>
             </div>
           </div>
@@ -242,7 +243,7 @@ export default function FrequenciaPage() {
             </div>
             <div>
               <p className="text-sm text-neutral-500">Profissionais</p>
-              <p className="text-3xl font-bold text-neutral-900">{totalProfissionais}</p>
+              <p className="text-3xl font-bold text-foreground">{totalProfissionais}</p>
             </div>
           </div>
         </div>
@@ -254,24 +255,24 @@ export default function FrequenciaPage() {
             </div>
             <div>
               <p className="text-sm text-neutral-500">Pacientes</p>
-              <p className="text-3xl font-bold text-neutral-900">{totalPacientes}</p>
+              <p className="text-3xl font-bold text-foreground">{totalPacientes}</p>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-card border border-neutral-100 overflow-hidden animate-fade-in">
-        <div className="border-b border-neutral-100">
+      <div className="bg-surface rounded-2xl border border-border-subtle overflow-hidden animate-fade-in">
+        <div className="border-b border-border-subtle">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-2 pt-2">
             <div className="flex flex-wrap">
               <button
                 type="button"
                 onClick={() => setTipoRegistro('presencas')}
                 className={`px-4 py-3 text-sm font-medium transition-colors rounded-xl ${
-                  tipoRegistro === 'presencas'
-                    ? 'text-primary-600 border-b-2 border-primary-600 bg-primary-50/50'
-                    : 'text-neutral-600 hover:text-neutral-900'
-                }`}
+ tipoRegistro === 'presencas'
+ ? 'text-primary-600 border-b-2 border-primary-600 bg-primary-50/50'
+ : 'text-neutral-600 hover:text-foreground'
+ }`}
               >
                 Presenças
               </button>
@@ -279,10 +280,10 @@ export default function FrequenciaPage() {
                 type="button"
                 onClick={() => setTipoRegistro('faltas')}
                 className={`px-4 py-3 text-sm font-medium transition-colors rounded-xl flex items-center gap-1.5 ${
-                  tipoRegistro === 'faltas'
-                    ? 'text-orange-700 border-b-2 border-orange-500 bg-orange-50/50'
-                    : 'text-neutral-600 hover:text-neutral-900'
-                }`}
+ tipoRegistro === 'faltas'
+ ? 'text-orange-700 border-b-2 border-orange-500 bg-orange-50/50'
+ : 'text-neutral-600 hover:text-foreground'
+ }`}
               >
                 <UserX className="w-4 h-4" />
                 Faltas
@@ -294,15 +295,15 @@ export default function FrequenciaPage() {
                 : 'Atendimentos em que o paciente compareceu.'}
             </p>
           </div>
-          <div className="flex border-t border-neutral-100">
+          <div className="flex border-t border-border-subtle">
             <button
               type="button"
               onClick={() => setViewMode('profissional')}
               className={`px-6 py-3 font-medium transition-colors rounded-xl flex-1 sm:flex-none ${
-                viewMode === 'profissional'
-                  ? 'text-primary-600 border-b-2 border-primary-600'
-                  : 'text-neutral-600 hover:text-neutral-900'
-              }`}
+ viewMode === 'profissional'
+ ? 'text-primary-600 border-b-2 border-primary-600'
+ : 'text-neutral-600 hover:text-foreground'
+ }`}
             >
               Por Profissional
             </button>
@@ -310,17 +311,17 @@ export default function FrequenciaPage() {
               type="button"
               onClick={() => setViewMode('paciente')}
               className={`px-6 py-3 font-medium transition-colors rounded-xl flex-1 sm:flex-none ${
-                viewMode === 'paciente'
-                  ? 'text-primary-600 border-b-2 border-primary-600'
-                  : 'text-neutral-600 hover:text-neutral-900'
-              }`}
+ viewMode === 'paciente'
+ ? 'text-primary-600 border-b-2 border-primary-600'
+ : 'text-neutral-600 hover:text-foreground'
+ }`}
             >
               Por Paciente
             </button>
           </div>
         </div>
 
-        <div className="p-4 border-b border-neutral-100">
+        <div className="p-4 border-b border-border-subtle">
           <div className="relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 pointer-events-none" />
             <input
@@ -346,7 +347,7 @@ export default function FrequenciaPage() {
                 {profissionaisFiltrados.map((prof) => (
                   <div
                     key={prof.profissional_id}
-                    className="border border-neutral-100 rounded-2xl overflow-hidden animate-fade-in"
+                    className="border border-border-subtle rounded-2xl overflow-hidden animate-fade-in"
                   >
                     <button
                       type="button"
@@ -358,7 +359,7 @@ export default function FrequenciaPage() {
                           <Users className="w-5 h-5 text-primary-600" />
                         </div>
                         <div className="min-w-0">
-                          <h3 className="font-semibold text-neutral-900 truncate">{prof.profissional_nome}</h3>
+                          <h3 className="font-semibold text-foreground truncate">{prof.profissional_nome}</h3>
                           <p className="text-sm text-neutral-600 truncate">
                             {prof.profissional_role || prof.especialidade || 'Profissional'}
                           </p>
@@ -382,7 +383,7 @@ export default function FrequenciaPage() {
                     </button>
 
                     {expandedItems[prof.profissional_id] && (
-                      <div className="p-4 bg-white border-t border-neutral-100">
+                      <div className="p-4 bg-surface border-t border-border-subtle">
                         {prof.pacientes?.length > 0 ? (
                           <div className="space-y-3">
                             <h4 className="font-medium text-neutral-700 mb-3">
@@ -391,7 +392,7 @@ export default function FrequenciaPage() {
                             {prof.pacientes.map((pac, idx) => (
                               <div
                                 key={idx}
-                                className="p-3 bg-neutral-50 rounded-2xl border border-neutral-100"
+                                className="p-3 bg-neutral-50 rounded-2xl border border-border-subtle"
                               >
                                 <div className="flex items-center justify-between mb-2">
                                   <Link
@@ -409,7 +410,7 @@ export default function FrequenciaPage() {
                                   {pac.datas?.map((data, i) => (
                                     <span
                                       key={i}
-                                      className="inline-flex items-center gap-1 text-xs bg-white text-neutral-600 px-2 py-1 rounded-lg border border-neutral-100"
+                                      className="inline-flex items-center gap-1 text-xs bg-surface text-neutral-600 px-2 py-1 rounded-lg border border-border-subtle"
                                     >
                                       <Calendar className="w-3 h-3" />
                                       {(() => {
@@ -440,7 +441,7 @@ export default function FrequenciaPage() {
               {pacientesFiltrados.map((pac) => (
                 <div
                   key={pac.paciente_id}
-                  className="border border-neutral-100 rounded-2xl overflow-hidden animate-fade-in"
+                  className="border border-border-subtle rounded-2xl overflow-hidden animate-fade-in"
                 >
                   <button
                     type="button"
@@ -454,7 +455,7 @@ export default function FrequenciaPage() {
                       <div className="min-w-0">
                         <Link
                           href={`/pacientes/${pac.paciente_id}`}
-                          className="font-semibold text-neutral-900 hover:text-primary-600 block truncate"
+                          className="font-semibold text-foreground hover:text-primary-600 block truncate"
                         >
                           {pac.paciente_nome}
                         </Link>
@@ -476,7 +477,7 @@ export default function FrequenciaPage() {
                   </button>
 
                   {expandedItems[pac.paciente_id] && (
-                    <div className="p-4 bg-white border-t border-neutral-100">
+                    <div className="p-4 bg-surface border-t border-border-subtle">
                       {pac.profissionais?.length > 0 ? (
                         <div className="space-y-3">
                           <h4 className="font-medium text-neutral-700 mb-3">
@@ -485,11 +486,11 @@ export default function FrequenciaPage() {
                           {pac.profissionais.map((prof, idx) => (
                             <div
                               key={idx}
-                              className="p-3 bg-neutral-50 rounded-2xl border border-neutral-100"
+                              className="p-3 bg-neutral-50 rounded-2xl border border-border-subtle"
                             >
                               <div className="flex items-center justify-between mb-2">
                                 <div>
-                                  <p className="font-medium text-neutral-900">
+                                  <p className="font-medium text-foreground">
                                     {prof.profissional_nome}
                                   </p>
                                   <p className="text-sm text-neutral-600">
@@ -505,7 +506,7 @@ export default function FrequenciaPage() {
                                 {prof.datas?.map((data, i) => (
                                   <span
                                     key={i}
-                                    className="inline-flex items-center gap-1 text-xs bg-white text-neutral-600 px-2 py-1 rounded-lg border border-neutral-100"
+                                    className="inline-flex items-center gap-1 text-xs bg-surface text-neutral-600 px-2 py-1 rounded-lg border border-border-subtle"
                                   >
                                     <Calendar className="w-3 h-3" />
                                     {(() => {

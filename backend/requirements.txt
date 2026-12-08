@@ -15,8 +15,11 @@ gunicorn==21.2.0
 reportlab==4.0.7
 email-validator==2.1.0
 tzdata==2024.2
+# Schemas de validação (app/schemas). Era usado sem estar declarado.
+pydantic>=2,<3
+# Storage compartilhado do rate limit (RATELIMIT_STORAGE_URI=redis(s)://...).
+# Sem a var o limiter usa memória e este pacote não é carregado.
+redis==5.0.8
 
-# Testing
-pytest
-pytest-cov
+# Dependências de teste ficam em requirements-dev.txt
 

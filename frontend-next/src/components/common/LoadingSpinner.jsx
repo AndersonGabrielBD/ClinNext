@@ -9,7 +9,7 @@ export default function LoadingSpinner({ size = 'md', className = '' }) {
   return (
     <div className={`flex items-center justify-center ${className}`}>
       <div
-        className={`animate-spin rounded-full border-2 border-neutral-200 border-t-primary-500 ${sizeClasses[size]}`}
+        className={`animate-spin rounded-full border-2 border-border border-t-primary-500 ${sizeClasses[size]}`}
       />
     </div>
   )
@@ -19,7 +19,7 @@ export function LoadingSkeleton({ rows = 4, className = '' }) {
   return (
     <div className={`space-y-3 ${className}`}>
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="bg-white rounded-2xl p-5 border border-neutral-100 animate-fade-in" style={{ animationDelay: `${i * 60}ms` }}>
+        <div key={i} className="bg-surface rounded-2xl p-5 border border-border-subtle animate-fade-in" style={{ animationDelay: `${i * 60}ms` }}>
           <div className="flex items-center gap-4 mb-3">
             <div className="w-10 h-10 rounded-xl bg-neutral-100 animate-pulse" />
             <div className="flex-1 space-y-2">

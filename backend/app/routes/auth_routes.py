@@ -9,6 +9,7 @@ from database.supabase_client import get_auth_client
 from app.extensions import limiter
 from app.utils.jwt_utils import create_token, require_auth, get_current_user, fetch_usuario_row
 from app.services.auth_service import AuthService
+from app.utils.pii import mask_email
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +44,7 @@ def login():
             'password': password,
         })
     except Exception as e:
-        logger.warning(f"[AUTH] Falha no login para {email}: {e}")
+        logger.warning('[AUTH] Falha no login para %s: %s', mask_email(email), e)
         return jsonify({'error': 'Credenciais inválidas'}), 401
 
     user_data = auth_response.user
@@ -120,7 +121,7 @@ def signup():
         if not user:
             return jsonify({'error': 'Erro ao criar conta. Tente novamente.'}), 400
     except Exception as e:
-        logger.warning(f"[AUTH] Falha no signup para {email}: {e}")
+        logger.warning('[AUTH] Falha no signup para %s: %s', mask_email(email), e)
         return jsonify({
             'error': 'Não foi possível concluir o cadastro. Tente novamente ou contate o suporte.',
         }), 400
@@ -142,6 +143,24 @@ def signup():
     except Exception as e:
         logger.error(f"[AUTH] Erro ao criar clínica/perfil para {user.id}: {e}")
         return jsonify({'error': 'Erro ao configurar conta. Contate o suporte.'}), 500
+
+    # Não emite token enquanto o e-mail não foi confirmado: caso contrário
+    # qualquer pessoa cria uma clínica + conta admin com o e-mail de terceiros e
+    # já sai autenticada. Com confirmação exigida, o usuário confirma pelo link
+    # recebido e entra pelo /login normal.
+    if Config.REQUIRE_EMAIL_CONFIRMATION and not getattr(user, 'email_confirmed_at', None):
+        return jsonify({
+            'message': 'Cadastro criado. Confirme o e-mail enviado para ativar o acesso.',
+            'email_confirmation_required': True,
+            'user': {
+                'id': user.id,
+                'email': email,
+                'clinica_id': clinica['id'],
+                'role': 'admin',
+                'nome_completo': nome,
+            },
+            'clinica': clinica,
+        }), 201
 
     token = create_token({'id': user.id, 'email': email})
 
@@ -189,8 +208,10 @@ def reset_password_request():
     if not email:
         return jsonify({'error': 'Email ou CPF é obrigatório'}), 400
 
+    # Sempre 200 com o mesmo corpo (ver AuthService.generate_reset_code_for_user):
+    # status ou mensagem diferentes permitiriam enumerar contas.
     result = AuthService.generate_reset_code_for_user(email)
-    return jsonify(result), 200 if result.get('sucesso') else 400
+    return jsonify(result), 200
 
 
 @auth_bp.route('/reset-password', methods=['POST'])

@@ -1,0 +1,229 @@
+/*
+ * ClinNext — Design tokens (v2)
+ * ---------------------------------------------------------------
+ * Cores no formato "H S% L%" (sem hsl()), no padrão shadcn/ui, para que o
+ * Tailwind possa aplicar opacidade: bg-primary/10, border-border/60 etc.
+ * Uso no Tailwind: colors.primary.DEFAULT = 'hsl(var(--primary) / <alpha-value>)'
+ *
+ * Tema:
+ *  - claro por padrão;
+ *  - escuro automático via prefers-color-scheme, a menos que <html data-theme="light">;
+ *  - escuro forçado com <html data-theme="dark"> (ou classe .dark, compatível com next-themes).
+ *
+ * Contraste (AA) verificado nos pares principais:
+ *  foreground/background ≈ 16:1 · muted-foreground/background ≈ 6:1
+ *  primary/white ≈ 6:1 · textos de status sobre seus fundos *-soft ≥ 4.8:1
+ */
+
+@layer base {
+  :root {
+    color-scheme: light;
+
+    /* Superfícies (neutros quentes, família "stone") */
+    --background: 40 20% 98%;          /* #FAF9F7  fundo do app */
+    --surface: 0 0% 100%;              /* cards, tabelas, modais */
+    --surface-2: 40 14% 96%;           /* zebra, headers de tabela, hover */
+    --surface-3: 36 12% 92%;           /* trilhas, skeleton, chips neutros */
+    --sidebar: 40 18% 96.5%;
+    --overlay: 24 10% 10%;             /* usar com /50 */
+
+    /* Texto */
+    --foreground: 24 10% 10%;          /* #1C1917 */
+    --muted-foreground: 25 6% 36%;     /* textos secundários (≈6:1) */
+    --subtle-foreground: 25 5% 44%;    /* metadados, placeholders (≈4.6:1) */
+
+    /* Bordas e foco */
+    --border: 32 12% 88%;
+    --border-strong: 30 9% 78%;
+    --input: 32 12% 84%;
+    --ring: 178 72% 30%;
+
+    /* Marca — teal clínico profundo */
+    --primary: 178 72% 25%;            /* #126E6B */
+    --primary-hover: 178 74% 21%;
+    --primary-foreground: 0 0% 100%;
+    --primary-soft: 172 40% 94%;       /* fundos de seleção/destaque */
+    --primary-soft-foreground: 178 75% 20%;
+
+    /* Acento — índigo suave (usar com parcimônia: links secundários, gráficos) */
+    --accent: 232 50% 52%;
+    --accent-foreground: 0 0% 100%;
+    --accent-soft: 230 60% 96%;
+    --accent-soft-foreground: 232 50% 38%;
+
+    /* Estados semânticos */
+    --success: 152 62% 28%;
+    --success-soft: 145 45% 93%;
+    --warning: 30 92% 31%;
+    --warning-soft: 42 90% 92%;
+    --danger: 0 68% 44%;
+    --danger-soft: 0 85% 96%;
+    --info: 214 72% 40%;
+    --info-soft: 214 90% 95%;
+
+    /* Status de agendamento (texto / fundo) */
+    --st-agendada: 220 14% 34%;        --st-agendada-soft: 220 16% 93%;
+    --st-confirmada: 178 72% 24%;      --st-confirmada-soft: 172 40% 92%;
+    --st-atendimento: 262 48% 44%;     --st-atendimento-soft: 262 70% 95%;
+    --st-concluida: 152 62% 27%;       --st-concluida-soft: 145 45% 92%;
+    --st-cancelada: 25 5% 42%;         --st-cancelada-soft: 36 12% 93%;
+    --st-faltou: 14 78% 38%;           --st-faltou-soft: 18 90% 94%;
+
+    /* Gráficos (ordem categórica fixa) */
+    --chart-1: 178 72% 30%;
+    --chart-2: 232 50% 56%;
+    --chart-3: 36 88% 48%;
+    --chart-4: 340 55% 52%;
+    --chart-5: 200 15% 55%;
+
+    /* Raios */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius: 8px;      /* inputs, botões */
+    --radius-lg: 12px;  /* cards */
+    --radius-xl: 16px;  /* modais, painéis */
+
+    /* Sombras (leves; a hierarquia vem das bordas) */
+    --shadow-xs: 0 1px 2px 0 rgb(28 25 23 / 0.05);
+    --shadow-sm: 0 1px 3px 0 rgb(28 25 23 / 0.06), 0 1px 2px -1px rgb(28 25 23 / 0.05);
+    --shadow-md: 0 4px 12px -2px rgb(28 25 23 / 0.08), 0 2px 4px -2px rgb(28 25 23 / 0.04);
+    --shadow-lg: 0 16px 40px -8px rgb(28 25 23 / 0.16), 0 4px 12px -4px rgb(28 25 23 / 0.06);
+    --shadow-focus: 0 0 0 3px hsl(var(--ring) / 0.25);
+
+    /* Tipografia */
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+    /* Layout */
+    --sidebar-width: 248px;
+    --topbar-height: 56px;
+  }
+
+  /* Dark automático (respeita escolha explícita de tema claro) */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --background: 30 8% 6%;
+      --surface: 30 6% 9%;
+      --surface-2: 30 5% 12%;
+      --surface-3: 30 5% 16%;
+      --sidebar: 30 7% 7.5%;
+      --overlay: 0 0% 0%;
+      --foreground: 40 15% 93%;
+      --muted-foreground: 35 7% 68%;
+      --subtle-foreground: 35 5% 58%;
+      --border: 30 5% 18%;
+      --border-strong: 30 5% 26%;
+      --input: 30 5% 22%;
+      --ring: 174 60% 52%;
+      --primary: 174 58% 46%;
+      --primary-hover: 174 60% 54%;
+      --primary-foreground: 178 80% 8%;
+      --primary-soft: 176 45% 13%;
+      --primary-soft-foreground: 172 55% 70%;
+      --accent: 230 75% 72%;
+      --accent-foreground: 232 50% 12%;
+      --accent-soft: 232 35% 17%;
+      --accent-soft-foreground: 230 80% 82%;
+      --success: 150 50% 60%;   --success-soft: 150 40% 13%;
+      --warning: 38 90% 62%;    --warning-soft: 36 60% 13%;
+      --danger: 0 80% 70%;      --danger-soft: 0 45% 15%;
+      --info: 212 85% 70%;      --info-soft: 214 45% 15%;
+      --st-agendada: 220 14% 76%;    --st-agendada-soft: 220 10% 17%;
+      --st-confirmada: 172 55% 66%;  --st-confirmada-soft: 176 45% 13%;
+      --st-atendimento: 262 80% 80%; --st-atendimento-soft: 262 35% 18%;
+      --st-concluida: 150 50% 62%;   --st-concluida-soft: 150 40% 13%;
+      --st-cancelada: 35 5% 62%;     --st-cancelada-soft: 30 5% 15%;
+      --st-faltou: 18 85% 68%;       --st-faltou-soft: 16 45% 15%;
+      --chart-1: 174 58% 48%;
+      --chart-2: 230 75% 70%;
+      --chart-3: 38 90% 58%;
+      --chart-4: 340 70% 68%;
+      --chart-5: 200 12% 62%;
+      --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+      --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.45);
+      --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.5);
+      --shadow-lg: 0 16px 40px -8px rgb(0 0 0 / 0.6);
+    }
+  }
+
+  /* Dark explícito (toggle) — mesmo bloco, duplicado de propósito */
+  :root[data-theme="dark"],
+  .dark {
+    color-scheme: dark;
+    --background: 30 8% 6%;
+    --surface: 30 6% 9%;
+    --surface-2: 30 5% 12%;
+    --surface-3: 30 5% 16%;
+    --sidebar: 30 7% 7.5%;
+    --overlay: 0 0% 0%;
+    --foreground: 40 15% 93%;
+    --muted-foreground: 35 7% 68%;
+    --subtle-foreground: 35 5% 58%;
+    --border: 30 5% 18%;
+    --border-strong: 30 5% 26%;
+    --input: 30 5% 22%;
+    --ring: 174 60% 52%;
+    --primary: 174 58% 46%;
+    --primary-hover: 174 60% 54%;
+    --primary-foreground: 178 80% 8%;
+    --primary-soft: 176 45% 13%;
+    --primary-soft-foreground: 172 55% 70%;
+    --accent: 230 75% 72%;
+    --accent-foreground: 232 50% 12%;
+    --accent-soft: 232 35% 17%;
+    --accent-soft-foreground: 230 80% 82%;
+    --success: 150 50% 60%;   --success-soft: 150 40% 13%;
+    --warning: 38 90% 62%;    --warning-soft: 36 60% 13%;
+    --danger: 0 80% 70%;      --danger-soft: 0 45% 15%;
+    --info: 212 85% 70%;      --info-soft: 214 45% 15%;
+    --st-agendada: 220 14% 76%;    --st-agendada-soft: 220 10% 17%;
+    --st-confirmada: 172 55% 66%;  --st-confirmada-soft: 176 45% 13%;
+    --st-atendimento: 262 80% 80%; --st-atendimento-soft: 262 35% 18%;
+    --st-concluida: 150 50% 62%;   --st-concluida-soft: 150 40% 13%;
+    --st-cancelada: 35 5% 62%;     --st-cancelada-soft: 30 5% 15%;
+    --st-faltou: 18 85% 68%;       --st-faltou-soft: 16 45% 15%;
+    --chart-1: 174 58% 48%;
+    --chart-2: 230 75% 70%;
+    --chart-3: 38 90% 58%;
+    --chart-4: 340 70% 68%;
+    --chart-5: 200 12% 62%;
+    --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+    --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.45);
+    --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.5);
+    --shadow-lg: 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    min-height: 100vh;
+  }
+
+  *, ::before, ::after { border-color: hsl(var(--border)); }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  ::selection { background: hsl(var(--primary) / 0.18); }
+
+  /* Números alinhados em tabelas, KPIs e horários */
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

@@ -4,10 +4,13 @@ Tema compartilhado para PDFs (ReportLab): cores da clínica, tipografia, rodapé
 from __future__ import annotations
 
 import html
+import ipaddress
 import logging
+import socket
 from datetime import datetime
 from io import BytesIO
 from typing import Any, Callable, Optional
+from urllib.parse import urlparse
 
 import requests
 from reportlab.lib import colors
@@ -130,17 +133,67 @@ def format_date_short(date_str: Any) -> str:
         return str(date_str)
 
 
+MAX_LOGO_BYTES = 2 * 1024 * 1024  # 2MB — logo de cabeçalho não precisa de mais
+
+
+def _logo_url_segura(url: str) -> bool:
+    """
+    Bloqueia URLs que apontam para a rede interna (SSRF).
+
+    `logo_url` é configurável pelo admin da clínica, então é entrada
+    semi-confiável que chega a um requests.get feito pelo servidor. Sem esta
+    checagem dá para sondar serviços internos ou o endpoint de metadados da
+    cloud (169.254.169.254) a partir do processo do backend.
+    """
+    try:
+        parsed = urlparse(url)
+    except Exception:
+        return False
+
+    if parsed.scheme not in ('http', 'https'):
+        return False
+    if not parsed.hostname:
+        return False
+
+    try:
+        infos = socket.getaddrinfo(parsed.hostname, parsed.port or (443 if parsed.scheme == 'https' else 80))
+    except socket.gaierror:
+        return False
+
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0])
+        if (ip.is_private or ip.is_loopback or ip.is_link_local
+                or ip.is_reserved or ip.is_multicast or ip.is_unspecified):
+            return False
+    return True
+
+
 def fetch_logo_image(logo_url: Optional[str], timeout: float = 3.0) -> Optional[BytesIO]:
     if not logo_url or not str(logo_url).strip():
         return None
+
+    url = str(logo_url).strip()
+    if not _logo_url_segura(url):
+        logger.warning("Logo recusada por política de URL (SSRF): %s", url)
+        return None
+
     try:
         r = requests.get(
-            str(logo_url).strip(),
+            url,
             timeout=timeout,
             headers={"User-Agent": "clinnext-PDF/1.0"},
+            stream=True,
+            allow_redirects=False,  # um redirect poderia levar de volta à rede interna
         )
         r.raise_for_status()
-        buf = BytesIO(r.content)
+
+        # Lê com teto para não estourar memória com um "logo" gigante.
+        content = r.raw.read(MAX_LOGO_BYTES + 1, decode_content=True)
+        if len(content) > MAX_LOGO_BYTES:
+            logger.warning("Logo excede %d bytes, ignorada: %s", MAX_LOGO_BYTES, url)
+            return None
+
+        buf = BytesIO(content)
         buf.seek(0)
         return buf
     except Exception as e:

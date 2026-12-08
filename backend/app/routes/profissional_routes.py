@@ -2,6 +2,9 @@
 from flask import Blueprint, request, jsonify
 from app.utils.jwt_utils import require_auth, require_roles, get_current_user
 from app.repositories.base_repository import BaseRepository
+import logging
+
+logger = logging.getLogger(__name__)
 
 profissional_bp = Blueprint('profissional', __name__)
 
@@ -63,7 +66,8 @@ def get_my_pacientes():
         return jsonify(pacientes), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PROFISSIONAL] Erro inesperado em get_my_pacientes')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @profissional_bp.route('/<profissional_id>/pacientes', methods=['GET'])
@@ -126,7 +130,8 @@ def get_profissional_pacientes(profissional_id):
         return jsonify(pacientes), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PROFISSIONAL] Erro inesperado em get_profissional_pacientes')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @profissional_bp.route('/me/prontuarios', methods=['GET'])
@@ -189,7 +194,8 @@ def get_my_prontuarios():
         return jsonify(prontuarios), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PROFISSIONAL] Erro inesperado em get_my_prontuarios')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @profissional_bp.route('/<profissional_id>/prontuarios', methods=['GET'])
@@ -255,7 +261,8 @@ def get_profissional_prontuarios(profissional_id):
         return jsonify(prontuarios), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PROFISSIONAL] Erro inesperado em get_profissional_prontuarios')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @profissional_bp.route('/me/estatisticas', methods=['GET'])
@@ -313,4 +320,5 @@ def get_my_estatisticas():
         }), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PROFISSIONAL] Erro inesperado em get_my_estatisticas')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

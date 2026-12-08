@@ -32,7 +32,8 @@ def get_dashboard_stats():
         return jsonify(stats), 200
 
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[DASHBOARD] Erro inesperado em get_dashboard_stats')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 def _resolve_periodo(data_inicio=None, data_fim=None):
     if data_inicio and data_fim:
@@ -250,4 +251,5 @@ def get_recent_activity():
         }), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[DASHBOARD] Erro inesperado em get_recent_activity')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

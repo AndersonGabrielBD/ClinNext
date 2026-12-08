@@ -7,6 +7,7 @@ import Button from '@/components/common/Button'
 import { getUserRole } from '@/utils/auth'
 import { canAccessModule } from '@/utils/roles'
 import { ChevronLeft, Trash2, Pencil, Plus } from 'lucide-react'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 
 const EMPTY_VALORES = {
   titulo_resumo: '',
@@ -34,6 +35,7 @@ export default function ModelosEvolucaoPage() {
     valores_padrao: { ...EMPTY_VALORES },
   })
   const [saving, setSaving] = useState(false)
+  const [confirmAction, confirmDialog] = useConfirm()
 
   const load = useCallback(async () => {
     setError('')
@@ -95,7 +97,13 @@ export default function ModelosEvolucaoPage() {
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('Excluir este modelo?')) return
+    const ok = await confirmAction({
+      title: 'Excluir modelo',
+      description: 'Excluir este modelo de evolução? Esta ação não pode ser desfeita.',
+      confirmLabel: 'Excluir',
+      tone: 'danger',
+    })
+    if (!ok) return
     setError('')
     try {
       await modeloEvolucaoService.remove(id)
@@ -139,7 +147,7 @@ export default function ModelosEvolucaoPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <form
           onSubmit={handleSave}
-          className="bg-white rounded-2xl border border-neutral-100 shadow-card p-5 space-y-4"
+          className="bg-surface rounded-2xl border border-border-subtle p-5 space-y-4"
         >
           <h2 className="text-sm font-bold text-neutral-800 flex items-center gap-2">
             {editingId ? <Pencil className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
@@ -147,28 +155,28 @@ export default function ModelosEvolucaoPage() {
           </h2>
 
           <div>
-            <label className="block text-xs font-medium text-neutral-600 mb-1">Nome do modelo *</label>
+            <label className="mb-1.5 block text-13 font-semibold text-secondary">Nome do modelo *</label>
             <input
               type="text"
               value={form.nome}
               onChange={(e) => setForm({ ...form, nome: e.target.value })}
-              className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none"
+              className="input-field"
               placeholder="Ex.: Sessão de fonoaudiologia"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-neutral-600 mb-1">Ordem na lista</label>
+            <label className="mb-1.5 block text-13 font-semibold text-secondary">Ordem na lista</label>
             <input
               type="number"
               value={form.ordem}
               onChange={(e) => setForm({ ...form, ordem: e.target.value })}
-              className="w-28 px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none"
+              className="w-28 input-field"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-neutral-600 mb-1">Título / resumo (padrão)</label>
+            <label className="mb-1.5 block text-13 font-semibold text-secondary">Título / resumo (padrão)</label>
             <input
               type="text"
               value={form.valores_padrao.titulo_resumo}
@@ -178,12 +186,12 @@ export default function ModelosEvolucaoPage() {
                   valores_padrao: { ...form.valores_padrao, titulo_resumo: e.target.value },
                 })
               }
-              className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none"
+              className="input-field"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-neutral-600 mb-1">Conteúdo (padrão)</label>
+            <label className="mb-1.5 block text-13 font-semibold text-secondary">Conteúdo (padrão)</label>
             <textarea
               value={form.valores_padrao.conteudo}
               onChange={(e) =>
@@ -193,12 +201,12 @@ export default function ModelosEvolucaoPage() {
                 })
               }
               rows={5}
-              className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none font-mono leading-relaxed"
+              className="input-field font-mono leading-relaxed"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-neutral-600 mb-1">Observações (padrão)</label>
+            <label className="mb-1.5 block text-13 font-semibold text-secondary">Observações (padrão)</label>
             <textarea
               value={form.valores_padrao.observacoes}
               onChange={(e) =>
@@ -208,13 +216,13 @@ export default function ModelosEvolucaoPage() {
                 })
               }
               rows={2}
-              className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none"
+              className="input-field"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1">Humor (valor padrão)</label>
+              <label className="mb-1.5 block text-13 font-semibold text-secondary">Humor (valor padrão)</label>
               <input
                 type="text"
                 value={form.valores_padrao.humor}
@@ -224,12 +232,12 @@ export default function ModelosEvolucaoPage() {
                     valores_padrao: { ...form.valores_padrao, humor: e.target.value },
                   })
                 }
-                className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none"
+                className="input-field"
                 placeholder="Ex.: estável (opcional)"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1">Comportamento (padrão)</label>
+              <label className="mb-1.5 block text-13 font-semibold text-secondary">Comportamento (padrão)</label>
               <input
                 type="text"
                 value={form.valores_padrao.comportamento}
@@ -239,7 +247,7 @@ export default function ModelosEvolucaoPage() {
                     valores_padrao: { ...form.valores_padrao, comportamento: e.target.value },
                   })
                 }
-                className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none"
+                className="input-field"
                 placeholder="Ex.: colaborativo"
               />
             </div>
@@ -257,7 +265,7 @@ export default function ModelosEvolucaoPage() {
           </div>
         </form>
 
-        <div className="bg-white rounded-2xl border border-neutral-100 shadow-card p-5">
+        <div className="bg-surface rounded-2xl border border-border-subtle p-5">
           <h2 className="text-sm font-bold text-neutral-800 mb-3">Seus modelos</h2>
           {loading ? (
             <p className="text-sm text-neutral-500">Carregando…</p>
@@ -268,11 +276,11 @@ export default function ModelosEvolucaoPage() {
               {list.map((row) => (
                 <li
                   key={row.id}
-                  className="flex items-start justify-between gap-2 p-3 rounded-xl border border-neutral-100 bg-neutral-50/80"
+                  className="flex items-start justify-between gap-2 p-3 rounded-xl border border-border-subtle bg-neutral-50/80"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-neutral-900 truncate">{row.nome}</p>
-                    <p className="text-[11px] text-neutral-500 mt-0.5">Ordem {row.ordem ?? 0}</p>
+                    <p className="text-sm font-semibold text-foreground truncate">{row.nome}</p>
+                    <p className="text-xs text-neutral-500 mt-0.5">Ordem {row.ordem ?? 0}</p>
                   </div>
                   <div className="flex gap-1 flex-shrink-0">
                     <button
@@ -298,6 +306,7 @@ export default function ModelosEvolucaoPage() {
           )}
         </div>
       </div>
+      {confirmDialog}
     </div>
   )
 }

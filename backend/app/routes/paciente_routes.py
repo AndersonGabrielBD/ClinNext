@@ -3,6 +3,10 @@ from flask import Blueprint, request, jsonify
 from app.utils.jwt_utils import require_auth, require_roles, get_current_user
 from app.repositories.base_repository import BaseRepository
 from app.utils.exceptions import NotFoundException, ValidationException
+from app.utils.tenant_query import ids_belong_to_tenant
+import logging
+
+logger = logging.getLogger(__name__)
 
 paciente_bp = Blueprint('pacientes', __name__)
 
@@ -19,6 +23,19 @@ def _normalize_cpf_payload(data):
         return
     s = str(v).strip()
     data['cpf'] = s if s else None
+
+
+def _validate_vinculo_refs(client, clinica_id, paciente_id, profissional_ids):
+    """
+    Paciente (da URL) e profissionais (do body) precisam ser da clínica do
+    usuário — o backend usa service_role, então sem isso dava para vincular
+    profissionais/pacientes de outra clínica. Retorna (jsonify_err, status) ou None.
+    """
+    if not ids_belong_to_tenant(client, 'pacientes', paciente_id, clinica_id):
+        return jsonify({'error': 'Paciente não encontrado'}), 404
+    if not ids_belong_to_tenant(client, 'usuarios', profissional_ids, clinica_id):
+        return jsonify({'error': 'Profissional inválido ou não pertence a esta clínica'}), 400
+    return None
 
 
 @paciente_bp.route('', methods=['GET'])
@@ -73,7 +90,8 @@ def get_pacientes():
         }), 200
 
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PACIENTE] Erro inesperado em get_pacientes')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @paciente_bp.route('/<paciente_id>', methods=['GET'])
@@ -94,7 +112,8 @@ def get_paciente(paciente_id):
         return jsonify(paciente), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PACIENTE] Erro inesperado em get_paciente')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @paciente_bp.route('', methods=['POST'])
@@ -127,7 +146,8 @@ def create_paciente():
         return jsonify(paciente), 201
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PACIENTE] Erro inesperado em create_paciente')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @paciente_bp.route('/<paciente_id>', methods=['PUT'])
@@ -154,7 +174,8 @@ def update_paciente(paciente_id):
         return jsonify(paciente), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PACIENTE] Erro inesperado em update_paciente')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @paciente_bp.route('/<paciente_id>', methods=['DELETE'])
@@ -174,7 +195,8 @@ def delete_paciente(paciente_id):
         return jsonify({'message': 'Paciente desativado com sucesso'}), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PACIENTE] Erro inesperado em delete_paciente')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 # ============================================================================
@@ -209,7 +231,8 @@ def get_paciente_profissionais(paciente_id):
         return jsonify(profissionais), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PACIENTE] Erro inesperado em get_paciente_profissionais')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @paciente_bp.route('/<paciente_id>/profissionais', methods=['POST'])
@@ -232,6 +255,10 @@ def add_profissional_to_paciente(paciente_id):
             profissional_ids = [profissional_ids]
         
         repo = BaseRepository('pacientes_profissionais', clinica_id)
+        ref_err = _validate_vinculo_refs(repo.client, clinica_id, paciente_id, profissional_ids)
+        if ref_err:
+            return ref_err
+
         vinculos_criados = []
         
         for prof_id in profissional_ids:
@@ -259,6 +286,7 @@ def add_profissional_to_paciente(paciente_id):
                 repo.client.table('pacientes_profissionais') \
                     .update({'ativo': True}) \
                     .eq('id', existing.data[0]['id']) \
+                    .eq('clinica_id', clinica_id) \
                     .execute()
         
         return jsonify({
@@ -267,7 +295,8 @@ def add_profissional_to_paciente(paciente_id):
         }), 201
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PACIENTE] Erro inesperado em add_profissional_to_paciente')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @paciente_bp.route('/<paciente_id>/profissionais/<profissional_id>', methods=['DELETE'])
@@ -292,7 +321,8 @@ def remove_profissional_from_paciente(paciente_id, profissional_id):
         return jsonify({'message': 'Profissional desvinculado com sucesso'}), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PACIENTE] Erro inesperado em remove_profissional_from_paciente')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @paciente_bp.route('/<paciente_id>/profissionais/sync', methods=['PUT'])
@@ -304,10 +334,15 @@ def sync_paciente_profissionais(paciente_id):
         user = get_current_user()
         clinica_id = user['clinica_id']
         
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         profissional_ids = data.get('profissional_ids', [])
+        if not isinstance(profissional_ids, list):
+            return jsonify({'error': 'profissional_ids deve ser uma lista'}), 400
         
         repo = BaseRepository('pacientes_profissionais', clinica_id)
+        ref_err = _validate_vinculo_refs(repo.client, clinica_id, paciente_id, profissional_ids)
+        if ref_err:
+            return ref_err
         
         # Buscar vínculos atuais
         vinculos_atuais = repo.client.table('pacientes_profissionais') \
@@ -358,4 +393,5 @@ def sync_paciente_profissionais(paciente_id):
         }), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PACIENTE] Erro inesperado em sync_paciente_profissionais')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
