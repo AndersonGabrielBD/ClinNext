@@ -9,16 +9,20 @@ class BaseRepository:
     """
     Repository base com filtro automático de clinica_id (multi-tenant)
     
-    Usa RPC Functions do Supabase para queries otimizadas quando disponíveis
-    Com retry automático em caso de falhas de conexão
+    Usa RPC Functions do Supabase para queries otimizadas quando disponíveis.
+    Retry automático em falhas de conexão SOMENTE nas leituras (get/count/
+    checks). Escritas (create/update/delete) rodam uma única vez: um timeout
+    pode acontecer DEPOIS do Postgres ter gravado, e repetir duplicaria
+    registros (ex.: dois agendamentos/lançamentos iguais).
     """
     
     def __init__(self, table_name, clinica_id):
         self.table_name = table_name
         self.clinica_id = clinica_id
-        self.max_retries = 2  # Tentar até 2 vezes em caso de erro
+        self.max_retries = 2  # Leituras: até 2 novas tentativas em caso de erro
         self.retry_delay = 0.5  # Aguardar 500ms antes de retry
-        # Cria um novo cliente por instância para evitar conexões keepalive stale
+        # Client compartilhado (singleton por processo, service_role) — ver
+        # database/supabase_client.get_supabase_client
         self.client = get_supabase_client()
         
         # Mapear table_name para function_name de RPC
@@ -29,9 +33,18 @@ class BaseRepository:
             'salas': 'get_salas'
         }
     
+    def _execute_once(self, operation_name, operation_func):
+        """Executa uma ESCRITA sem retry (ver docstring da classe)."""
+        try:
+            return operation_func()
+        except Exception as e:
+            logger.error(f"[REPO] {operation_name} falhou: {e}")
+            raise
+
     def _execute_with_retry(self, operation_name, operation_func):
         """
-        Executa operação com retry automático em caso de falha de conexão.
+        Executa LEITURA com retry automático em caso de falha de conexão.
+        Não use para create/update/delete — use _execute_once.
         
         Args:
             operation_name: nome da operação (para logging)
@@ -44,10 +57,6 @@ class BaseRepository:
         
         for attempt in range(self.max_retries + 1):
             try:
-                if attempt > 0:
-                    # Cria novo cliente a cada retry
-                    self.client = get_supabase_client()
-
                 return operation_func()
                 
             except Exception as e:
@@ -86,7 +95,7 @@ class BaseRepository:
             response = self.client.table(self.table_name).insert(data).execute()
             return response.data[0] if response.data else data
         
-        return self._execute_with_retry(f"CREATE:{self.table_name}", operation)
+        return self._execute_once(f"CREATE:{self.table_name}", operation)
     
     def get_by_id(self, id):
         """Busca registro por ID com retry automático"""
@@ -267,7 +276,7 @@ class BaseRepository:
         return response.data or []
     
     def update(self, id, data):
-        """Atualiza registro com retry automático"""
+        """Atualiza registro (sem retry — escrita)"""
         def operation():
             data.pop('clinica_id', None)
             
@@ -278,10 +287,10 @@ class BaseRepository:
                 .execute()
             return response.data[0] if response.data else data
         
-        return self._execute_with_retry(f"UPDATE:{self.table_name}:{id}", operation)
+        return self._execute_once(f"UPDATE:{self.table_name}:{id}", operation)
     
     def delete(self, id):
-        """Deleta registro com retry automático"""
+        """Deleta registro (sem retry — escrita)"""
         def operation():
             self.client.table(self.table_name)\
                 .delete()\
@@ -290,7 +299,7 @@ class BaseRepository:
                 .execute()
             return True
         
-        return self._execute_with_retry(f"DELETE:{self.table_name}:{id}", operation)
+        return self._execute_once(f"DELETE:{self.table_name}:{id}", operation)
     
     def count(self, filters=None):
         """Conta registros com retry automático"""
@@ -339,7 +348,8 @@ class BaseRepository:
                     existing = [p for p in existing if p['id'] != exclude_id]
                 return len(existing) > 0
         
-        return self._execute_with_retry(f"CHECK_CPF:{cpf}", operation)
+        # Não colocar o CPF no nome da operação: ele vai para os logs.
+        return self._execute_with_retry(f"CHECK_CPF:{self.table_name}", operation)
     
     def check_agendamento_conflict(self, profissional_id, data_agendamento, 
                                    horario_inicio, horario_fim, sala_id=None, exclude_id=None):

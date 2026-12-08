@@ -104,7 +104,7 @@ def diagnostico_financeiro():
 
     except Exception as e:
         logger.error(f"❌ [DIAG] {str(e)}", exc_info=True)
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 _PAGE_SIZE_DEFAULT = 100
@@ -171,7 +171,7 @@ def get_lancamentos():
 
     except Exception as e:
         logger.error(f"[FINANCEIRO] Erro ao buscar lançamentos: {e}", exc_info=True)
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @financeiro_bp.route('/lancamentos/<lancamento_id>', methods=['GET'])
@@ -248,7 +248,8 @@ def create_lancamento():
         return jsonify(lancamento), 201
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[FINANCEIRO] Erro inesperado em create_lancamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @financeiro_bp.route('/lancamentos/<lancamento_id>', methods=['PUT'])
@@ -303,7 +304,8 @@ def update_lancamento(lancamento_id):
         return jsonify(lancamento), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[FINANCEIRO] Erro inesperado em update_lancamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @financeiro_bp.route('/lancamentos/<lancamento_id>', methods=['DELETE'])
@@ -327,7 +329,8 @@ def delete_lancamento(lancamento_id):
         return jsonify({'message': 'Lançamento deletado com sucesso'}), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[FINANCEIRO] Erro inesperado em delete_lancamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 def _build_resumo_financeiro(clinica_id, data_inicio=None, data_fim=None):
@@ -367,7 +370,7 @@ def get_resumo_financeiro():
 
     except Exception as e:
         logger.error(f"❌ [FINANCEIRO] Erro crítico: {str(e)}", exc_info=True)
-        return jsonify({'error': str(e), 'type': type(e).__name__}), 500
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 def _build_pendencias(clinica_id, data_inicio=None, data_fim=None):
@@ -433,4 +436,5 @@ def get_pendencias():
         return jsonify(pendencias), 200
 
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[FINANCEIRO] Erro inesperado em get_pendencias')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

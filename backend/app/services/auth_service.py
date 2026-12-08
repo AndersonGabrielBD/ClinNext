@@ -5,8 +5,20 @@ import string
 from datetime import datetime, timedelta
 from database.supabase_client import get_supabase_client, get_auth_client
 from app.services.email_service import EmailService
+from app.utils.pii import mask_identifier
 
 logger = logging.getLogger(__name__)
+
+# Resposta única do pedido de reset — ver generate_reset_code_for_user.
+RESET_REQUEST_RESPONSE = {
+    'sucesso': True,
+    'mensagem': 'Se houver uma conta com esses dados, enviaremos um código de recuperação para o e-mail cadastrado.',
+}
+
+# Mensagem única para qualquer falha na troca de senha por código (usuário
+# inexistente, código errado, expirado ou tentativas esgotadas): mensagens
+# distintas revelariam se a conta existe.
+RESET_INVALID_MESSAGE = 'Código inválido ou expirado'
 
 
 class AuthService:
@@ -20,8 +32,13 @@ class AuthService:
     @staticmethod
     def generate_reset_code_for_user(email: str) -> dict:
         """
-        Generates and persists a reset code for the given email or CPF.
-        Never reveals whether the account exists.
+        Gera e persiste um código de reset para o e-mail ou CPF informado.
+
+        A resposta é SEMPRE a mesma (RESET_REQUEST_RESPONSE), exista ou não o
+        usuário, seja a busca por e-mail ou CPF, o e-mail tenha sido enviado ou
+        não (Resend fora do ar / não configurado) e mesmo em erro interno.
+        Qualquer variação permitiria enumerar contas ou, pior, descobrir o
+        e-mail de alguém a partir do CPF. Falhas ficam só no log.
         """
         try:
             supabase = get_supabase_client()
@@ -42,11 +59,9 @@ class AuthService:
                 )
 
             if not user_response.data:
-                # Do not disclose whether the account exists
-                return {
-                    'sucesso': True,
-                    'mensagem': 'Se o usuário existir, receberá um código de reset',
-                }
+                logger.info('[AUTH] Reset solicitado para identificador inexistente (%s)',
+                            mask_identifier(email))
+                return dict(RESET_REQUEST_RESPONSE)
 
             user = user_response.data[0]
             user_id = user['id']
@@ -66,24 +81,28 @@ class AuthService:
             )
 
             if not update_res.data:
-                logger.error(f"[AUTH] Falha ao persistir código de reset para {user_id}")
-                return {'sucesso': False, 'mensagem': 'Erro ao gerar código de reset'}
+                logger.error('[AUTH] Falha ao persistir código de reset para %s', user_id)
+                return dict(RESET_REQUEST_RESPONSE)
 
-            nome_usuario = user.get('nome_completo') or email.split('@')[0]
+            user_email = user.get('email')
+            if not user_email:
+                logger.warning('[AUTH] Usuário %s sem e-mail cadastrado — reset não enviado', user_id)
+                return dict(RESET_REQUEST_RESPONSE)
+
+            nome_usuario = user.get('nome_completo') or user_email.split('@')[0]
             email_result = EmailService.send_reset_password_email(
-                email=user['email'],
+                email=user_email,
                 reset_code=reset_code,
                 nome_usuario=nome_usuario,
             )
+            if not email_result.get('sucesso'):
+                logger.warning('[AUTH] E-mail de reset não enviado para o usuário %s', user_id)
 
-            return {
-                'sucesso': True,
-                'mensagem': email_result.get('mensagem', 'Código gerado com sucesso'),
-            }
+            return dict(RESET_REQUEST_RESPONSE)
 
-        except Exception as e:
-            logger.error(f"[AUTH] Erro ao gerar código de reset: {e}")
-            return {'sucesso': False, 'mensagem': 'Erro ao processar solicitação'}
+        except Exception:
+            logger.exception('[AUTH] Erro ao gerar código de reset')
+            return dict(RESET_REQUEST_RESPONSE)
 
     @staticmethod
     def validate_and_reset_password(email: str, reset_code: str, nova_senha: str) -> dict:
@@ -110,7 +129,7 @@ class AuthService:
                 )
 
             if not user_response.data:
-                return {'sucesso': False, 'mensagem': 'Usuário não encontrado'}
+                return {'sucesso': False, 'mensagem': RESET_INVALID_MESSAGE}
 
             user_id = user_response.data[0]['id']
 
@@ -120,16 +139,16 @@ class AuthService:
             }).execute()
 
             if not validation_res.data or not validation_res.data[0]['is_valid']:
-                mensagem = 'Código inválido ou expirado'
                 if validation_res.data:
-                    mensagem = validation_res.data[0].get('message', mensagem)
-                return {'sucesso': False, 'mensagem': mensagem}
+                    logger.info('[AUTH] Código de reset rejeitado para %s: %s',
+                                user_id, validation_res.data[0].get('message'))
+                return {'sucesso': False, 'mensagem': RESET_INVALID_MESSAGE}
 
             supabase.auth.admin.update_user_by_id(user_id, {'password': nova_senha})
             supabase.rpc('consume_reset_code', {'p_user_id': user_id}).execute()
 
             return {'sucesso': True, 'mensagem': 'Senha alterada com sucesso. Você pode fazer login agora.'}
 
-        except Exception as e:
-            logger.error(f"[AUTH] Erro ao resetar senha: {e}")
+        except Exception:
+            logger.exception('[AUTH] Erro ao resetar senha')
             return {'sucesso': False, 'mensagem': 'Erro ao alterar senha'}

@@ -40,8 +40,8 @@ def listar_mensalidades():
         return jsonify(mensalidades), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao listar mensalidades: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao listar mensalidades: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @mensalidades_bp.route('/<mensalidade_id>', methods=['GET'])
@@ -59,8 +59,9 @@ def buscar_mensalidade(mensalidade_id):
         return jsonify(mensalidade), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao buscar mensalidade: {str(e)}")
-        return jsonify({'error': str(e)}), 404
+        # .single() lança quando não há linha; não devolver o erro bruto do PostgREST
+        logger.warning(f"❌ Erro ao buscar mensalidade: {str(e)}")
+        return jsonify({'error': 'Mensalidade não encontrada'}), 404
 
 
 @mensalidades_bp.route('/paciente/<paciente_id>', methods=['GET'])
@@ -78,8 +79,8 @@ def buscar_mensalidade_paciente(paciente_id):
         return jsonify(mensalidades), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao buscar mensalidade do paciente: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao buscar mensalidade do paciente: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @mensalidades_bp.route('', methods=['POST'])
@@ -113,8 +114,8 @@ def criar_mensalidade():
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     except Exception as e:
-        logger.error(f"❌ Erro ao criar mensalidade: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao criar mensalidade: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @mensalidades_bp.route('/<mensalidade_id>', methods=['PUT'])
@@ -138,8 +139,8 @@ def atualizar_mensalidade(mensalidade_id):
     except ValidationError as e:
         return jsonify({'error': 'Dados inválidos', 'details': e.errors()}), 400
     except Exception as e:
-        logger.error(f"❌ Erro ao atualizar mensalidade: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao atualizar mensalidade: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @mensalidades_bp.route('/<mensalidade_id>', methods=['DELETE'])
@@ -157,8 +158,8 @@ def desativar_mensalidade(mensalidade_id):
         return jsonify(mensalidade), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao desativar mensalidade: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao desativar mensalidade: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @mensalidades_bp.route('/gerar-mes-atual', methods=['POST'])
@@ -179,8 +180,8 @@ def gerar_pagamentos_mes():
         }), 201
         
     except Exception as e:
-        logger.error(f"❌ Erro ao gerar pagamentos do mês: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao gerar pagamentos do mês: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 # ============================================================================
@@ -215,8 +216,8 @@ def listar_pagamentos():
         return jsonify(pagamentos), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao listar pagamentos: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao listar pagamentos: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @mensalidades_bp.route('/pagamentos/<pagamento_id>', methods=['GET'])
@@ -234,8 +235,9 @@ def buscar_pagamento(pagamento_id):
         return jsonify(pagamento), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao buscar pagamento: {str(e)}")
-        return jsonify({'error': str(e)}), 404
+        # .single() lança quando não há linha; não devolver o erro bruto do PostgREST
+        logger.warning(f"❌ Erro ao buscar pagamento: {str(e)}")
+        return jsonify({'error': 'Pagamento não encontrado'}), 404
 
 
 @mensalidades_bp.route('/pagamentos/<pagamento_id>/marcar-pago', methods=['PUT'])
@@ -267,8 +269,8 @@ def marcar_pago(pagamento_id):
     except ValidationError as e:
         return jsonify({'error': 'Dados inválidos', 'details': e.errors()}), 400
     except Exception as e:
-        logger.error(f"❌ Erro ao marcar pagamento como pago: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao marcar pagamento como pago: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @mensalidades_bp.route('/pagamentos/<pagamento_id>/marcar-pendente', methods=['PUT'])
@@ -291,8 +293,8 @@ def marcar_pendente(pagamento_id):
     except ValueError as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"❌ Erro ao marcar pagamento como pendente: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao marcar pagamento como pendente: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @mensalidades_bp.route('/pagamentos/<pagamento_id>/alterar-vencimento', methods=['PUT'])
@@ -319,8 +321,8 @@ def alterar_vencimento(pagamento_id):
     except ValidationError as e:
         return jsonify({'error': 'Dados inválidos', 'details': e.errors()}), 400
     except Exception as e:
-        logger.error(f"❌ Erro ao alterar data de vencimento: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao alterar data de vencimento: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @mensalidades_bp.route('/proximos-vencimentos', methods=['GET'])
@@ -340,8 +342,8 @@ def proximos_vencimentos():
         return jsonify(vencimentos), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao buscar próximos vencimentos: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao buscar próximos vencimentos: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @mensalidades_bp.route('/estatisticas', methods=['GET'])
@@ -359,5 +361,5 @@ def estatisticas():
         return jsonify(stats), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao calcular estatísticas: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao calcular estatísticas: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

@@ -4,7 +4,7 @@ from flask import Blueprint, request, jsonify
 from app.utils.jwt_utils import require_auth, require_roles, get_current_user
 from app.repositories.base_repository import BaseRepository
 from app.utils.audit import log_access
-from app.utils.tenant_query import fetch_row_for_tenant
+from app.utils.tenant_query import fetch_row_for_tenant, ids_belong_to_tenant
 import logging
 from flask import send_file
 from app.services.pdf_service import PdfService
@@ -44,6 +44,27 @@ def _pick_prontuario_update_payload(data):
     if not out:
         return None, (jsonify({'error': 'Nenhum campo permitido para atualização'}), 400)
     return out, None
+
+
+def _validate_prontuario_refs(client, clinica_id, payload):
+    """
+    Garante que paciente_id / agendamento_id / profissional_id do body são da
+    clínica do usuário (service_role ignora RLS). Retorna (jsonify_err, status)
+    ou None.
+    """
+    if 'paciente_id' in payload and not ids_belong_to_tenant(
+        client, 'pacientes', payload.get('paciente_id'), clinica_id,
+    ):
+        return jsonify({'error': 'Paciente não encontrado'}), 404
+    if 'agendamento_id' in payload and not ids_belong_to_tenant(
+        client, 'agendamentos', payload.get('agendamento_id'), clinica_id,
+    ):
+        return jsonify({'error': 'Agendamento não encontrado'}), 404
+    if 'profissional_id' in payload and not ids_belong_to_tenant(
+        client, 'usuarios', payload.get('profissional_id'), clinica_id,
+    ):
+        return jsonify({'error': 'Profissional inválido ou não pertence a esta clínica'}), 400
+    return None
 
 
 def _profissional_paciente_ids(client, clinica_id, user_id):
@@ -196,10 +217,8 @@ def get_prontuarios():
         return jsonify(prontuarios_data), 200
         
     except Exception as e:
-        logger.error(f"❌ [PRONTUARIO] Erro ao listar: {str(e)}")
-        import traceback
-        logger.error(f"❌ [PRONTUARIO] Traceback: {traceback.format_exc()}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ [PRONTUARIO] Erro ao listar: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @prontuario_bp.route('/<prontuario_id>', methods=['GET'])
@@ -259,8 +278,8 @@ def get_prontuario(prontuario_id):
         return jsonify(prontuario), 200
         
     except Exception as e:
-        logger.error(f"❌ [PRONTUARIO] Erro ao buscar: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ [PRONTUARIO] Erro ao buscar: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @prontuario_bp.route('', methods=['POST'])
@@ -276,10 +295,11 @@ def create_prontuario():
         clinica_id = user['clinica_id']
         user_id = user.get('id')
         
-        data = request.get_json()
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify({'error': 'JSON inválido'}), 400
+        # Não logar `data`: é conteúdo clínico do paciente.
         logger.info(f"📝 [PRONTUARIO] Criando prontuário para clinica_id={clinica_id}")
-        logger.info(f"📝 [PRONTUARIO] User ID: {user_id}")
-        logger.info(f"📝 [PRONTUARIO] Dados recebidos: {data}")
         
         # Validações
         if not data.get('paciente_id'):
@@ -290,25 +310,25 @@ def create_prontuario():
             logger.error("❌ [PRONTUARIO] titulo é obrigatório")
             return jsonify({'error': 'titulo é obrigatório'}), 400
         
-        # Adicionar criado_por se não estiver presente
-        if 'criado_por' not in data:
-            data['criado_por'] = user_id
-            logger.info(f"📝 [PRONTUARIO] Adicionado criado_por: {user_id}")
-        
-        logger.info(f"📝 [PRONTUARIO] Dados finais para criar: {data}")
+        # Whitelist: id, clinica_id, deletado_em etc. nunca vêm do body.
+        # criado_por é sempre o usuário autenticado.
+        payload = {k: data[k] for k in PRONTUARIO_WRITABLE_FIELDS if k in data}
+        payload['criado_por'] = user_id
         
         repo = BaseRepository('prontuarios', clinica_id)
-        prontuario = repo.create(data)
+        ref_err = _validate_prontuario_refs(repo.client, clinica_id, payload)
+        if ref_err:
+            return ref_err
+        
+        prontuario = repo.create(payload)
         
         logger.info(f"✅ [PRONTUARIO] Prontuário criado com sucesso: {prontuario.get('id')}")
         return jsonify(prontuario), 201
         
     except Exception as e:
-        logger.error(f"❌ [PRONTUARIO] Erro ao criar prontuário: {str(e)}")
+        logger.exception(f"❌ [PRONTUARIO] Erro ao criar prontuário: {str(e)}")
         logger.error(f"❌ [PRONTUARIO] Tipo do erro: {type(e).__name__}")
-        import traceback
-        logger.error(f"❌ [PRONTUARIO] Traceback: {traceback.format_exc()}")
-        return jsonify({'error': str(e), 'type': type(e).__name__}), 500
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @prontuario_bp.route('/<prontuario_id>', methods=['PUT'])
@@ -344,12 +364,17 @@ def update_prontuario(prontuario_id):
             if existing.get('paciente_id') not in paciente_ids:
                 return jsonify({'error': 'Sem permissão para editar este prontuário'}), 403
         
+        ref_err = _validate_prontuario_refs(repo.client, clinica_id, payload)
+        if ref_err:
+            return ref_err
+
         prontuario = repo.update(prontuario_id, payload)
         
         return jsonify(prontuario), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PRONTUARIO] Erro inesperado em update_prontuario')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @prontuario_bp.route('/<prontuario_id>', methods=['DELETE'])
@@ -384,7 +409,8 @@ def delete_prontuario(prontuario_id):
         return jsonify({'message': 'Prontuário removido'}), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[PRONTUARIO] Erro inesperado em delete_prontuario')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @prontuario_bp.route('/<prontuario_id>/export-pdf', methods=['GET'])
@@ -467,10 +493,8 @@ def export_prontuario_pdf(prontuario_id):
         )
         
     except Exception as e:
-        logger.error(f"❌ [PDF] Erro ao exportar prontuário: {str(e)}")
-        import traceback
-        logger.error(f"❌ [PDF] Traceback: {traceback.format_exc()}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ [PDF] Erro ao exportar prontuário: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 # --- Evoluções (aninhadas ao prontuário) ---
@@ -504,8 +528,8 @@ def get_ultima_evolucao(prontuario_id):
         ev = rows[0] if rows else None
         return jsonify(_map_evolucao_row(ev) if ev else None), 200
     except Exception as e:
-        logger.error(f"❌ [EVOLUCAO] ultima: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ [EVOLUCAO] ultima: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @prontuario_bp.route('/<prontuario_id>/evolucoes', methods=['GET'])
@@ -537,8 +561,8 @@ def list_evolucoes(prontuario_id):
             _map_evolucao_row(row)
         return jsonify(rows), 200
     except Exception as e:
-        logger.error(f"❌ [EVOLUCAO] list: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ [EVOLUCAO] list: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @prontuario_bp.route('/<prontuario_id>/evolucoes', methods=['POST'])
@@ -557,6 +581,10 @@ def create_evolucao(prontuario_id):
         payload, perr = _pick_evolucao_payload(data, require_conteudo=True)
         if perr:
             return perr
+        if payload.get('agendamento_id') and not ids_belong_to_tenant(
+            repo.client, 'agendamentos', payload['agendamento_id'], clinica_id,
+        ):
+            return jsonify({'error': 'Agendamento não encontrado'}), 404
 
         insert_row = {
             'clinica_id': clinica_id,
@@ -574,8 +602,8 @@ def create_evolucao(prontuario_id):
             return jsonify({'error': 'Falha ao criar evolução'}), 500
         return jsonify(created), 201
     except Exception as e:
-        logger.error(f"❌ [EVOLUCAO] create: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ [EVOLUCAO] create: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @prontuario_bp.route('/<prontuario_id>/evolucoes/<evolucao_id>/finalizar', methods=['POST'])
@@ -617,8 +645,8 @@ def finalizar_evolucao(prontuario_id, evolucao_id):
         row = resp.data[0] if resp.data else None
         return jsonify(row), 200
     except Exception as e:
-        logger.error(f"❌ [EVOLUCAO] finalizar: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ [EVOLUCAO] finalizar: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @prontuario_bp.route('/<prontuario_id>/evolucoes/<evolucao_id>', methods=['PUT'])
@@ -651,6 +679,10 @@ def update_evolucao(prontuario_id, evolucao_id):
             return perr
         if not payload:
             return jsonify({'error': 'Nenhum campo para atualizar'}), 400
+        if payload.get('agendamento_id') and not ids_belong_to_tenant(
+            repo.client, 'agendamentos', payload['agendamento_id'], clinica_id,
+        ):
+            return jsonify({'error': 'Agendamento não encontrado'}), 404
 
         if 'conteudo' in payload:
             if not str(payload['conteudo']).strip():
@@ -670,8 +702,8 @@ def update_evolucao(prontuario_id, evolucao_id):
         row = resp.data[0] if resp.data else None
         return jsonify(row), 200
     except Exception as e:
-        logger.error(f"❌ [EVOLUCAO] update: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ [EVOLUCAO] update: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @prontuario_bp.route('/<prontuario_id>/evolucoes/<evolucao_id>', methods=['DELETE'])
@@ -705,5 +737,5 @@ def delete_evolucao(prontuario_id, evolucao_id):
         ).eq('prontuario_id', prontuario_id).execute()
         return jsonify({'message': 'Evolução removida'}), 200
     except Exception as e:
-        logger.error(f"❌ [EVOLUCAO] delete: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ [EVOLUCAO] delete: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

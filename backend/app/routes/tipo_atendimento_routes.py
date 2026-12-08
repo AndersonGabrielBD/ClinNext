@@ -1,6 +1,9 @@
 from flask import Blueprint, request, jsonify
 from app.utils.jwt_utils import require_auth, require_roles, get_current_user
 from app.repositories.base_repository import BaseRepository
+import logging
+
+logger = logging.getLogger(__name__)
 
 tipo_atendimento_bp = Blueprint('tipos_atendimento', __name__)
 
@@ -31,7 +34,8 @@ def get_tipos():
         return jsonify(tipos), 200
 
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[TIPO_ATENDIMENTO] Erro inesperado em get_tipos')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @tipo_atendimento_bp.route('', methods=['POST'])
@@ -57,7 +61,8 @@ def create_tipo():
         return jsonify(novo), 201
 
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[TIPO_ATENDIMENTO] Erro inesperado em create_tipo')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @tipo_atendimento_bp.route('/<tipo_id>', methods=['PUT'])
@@ -86,7 +91,8 @@ def update_tipo(tipo_id):
         return jsonify(atualizado), 200
 
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[TIPO_ATENDIMENTO] Erro inesperado em update_tipo')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @tipo_atendimento_bp.route('/<tipo_id>', methods=['DELETE'])
@@ -107,4 +113,5 @@ def delete_tipo(tipo_id):
         return jsonify({'message': 'Tipo de atendimento removido com sucesso'}), 200
 
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[TIPO_ATENDIMENTO] Erro inesperado em delete_tipo')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

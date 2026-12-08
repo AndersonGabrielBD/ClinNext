@@ -8,6 +8,7 @@ from app.schemas.frequencia_schema import (
     EstatisticasFrequenciaResponse, FrequenciaPorProfissional
 )
 from pydantic import ValidationError
+from app.utils.tenant_query import TenantResourceNotFound
 
 logger = logging.getLogger(__name__)
 
@@ -46,11 +47,13 @@ def registrar_frequencia():
         
     except ValidationError as e:
         return jsonify({'error': 'Dados inválidos', 'details': e.errors()}), 400
+    except TenantResourceNotFound as e:
+        return jsonify({'error': str(e)}), 404
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     except Exception as e:
-        logger.error(f"❌ Erro ao registrar frequência: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao registrar frequência: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @frequencia_bp.route('/paciente/<paciente_id>', methods=['GET'])
@@ -80,8 +83,8 @@ def listar_frequencia_paciente(paciente_id):
         return jsonify(frequencias), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao listar frequência do paciente: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao listar frequência do paciente: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @frequencia_bp.route('/paciente/<paciente_id>/estatisticas', methods=['GET'])
@@ -111,8 +114,8 @@ def estatisticas_paciente(paciente_id):
         return jsonify(stats), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao calcular estatísticas: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao calcular estatísticas: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @frequencia_bp.route('/paciente/<paciente_id>/por-profissional', methods=['GET'])
@@ -140,8 +143,8 @@ def estatisticas_por_profissional(paciente_id):
         return jsonify(stats_list), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao calcular estatísticas por profissional: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao calcular estatísticas por profissional: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @frequencia_bp.route('/profissional/<profissional_id>', methods=['GET'])
@@ -169,8 +172,8 @@ def listar_frequencia_profissional(profissional_id):
         return jsonify(frequencias), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao listar frequência do profissional: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao listar frequência do profissional: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @frequencia_bp.route('/<frequencia_id>', methods=['PUT'])
@@ -198,8 +201,8 @@ def atualizar_frequencia(frequencia_id):
         return jsonify(frequencia), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao atualizar frequência: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao atualizar frequência: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @frequencia_bp.route('/<frequencia_id>', methods=['DELETE'])
@@ -217,8 +220,8 @@ def deletar_frequencia(frequencia_id):
         return jsonify({'message': 'Frequência deletada com sucesso'}), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao deletar frequência: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao deletar frequência: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @frequencia_bp.route('/todos-pacientes', methods=['GET'])
@@ -250,8 +253,8 @@ def listar_estatisticas_todos_pacientes():
         return jsonify(stats), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao listar estatísticas de todos pacientes: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao listar estatísticas de todos pacientes: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @frequencia_bp.route('/resumo-mensal', methods=['GET'])
@@ -299,8 +302,8 @@ def get_resumo_mensal():
         return jsonify(resumo), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao buscar resumo mensal: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao buscar resumo mensal: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @frequencia_bp.route('/export-pdf', methods=['GET'])
@@ -372,5 +375,5 @@ def export_frequencia_pdf():
         )
         
     except Exception as e:
-        logger.error(f"❌ Erro ao exportar PDF de frequência: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao exportar PDF de frequência: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

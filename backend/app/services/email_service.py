@@ -6,6 +6,8 @@ from typing import Optional
 import requests
 from datetime import datetime
 
+from app.utils.pii import mask_email
+
 logger = logging.getLogger(__name__)
 
 
@@ -28,7 +30,7 @@ class EmailService:
         reporter_nome: str,
         reporter_role: str,
         clinica_id: str,
-        clinica_nome: str,
+        clinica_nome: str = "",
     ) -> dict:
         """Envia relatório de bug ao inbox de suporte via Resend."""
         try:
@@ -89,7 +91,7 @@ class EmailService:
 
             if response.status_code in [200, 201]:
                 email_id = response.json().get("id")
-                logger.info(f"[EMAIL] Bug report enviado para {to_addr} (id={email_id})")
+                logger.info(f"[EMAIL] Bug report enviado para {mask_email(to_addr)} (id={email_id})")
                 return {"sucesso": True, "mensagem": "Enviado", "email_id": email_id}
 
             error_msg = response.json().get("message", "Erro desconhecido")
@@ -99,9 +101,9 @@ class EmailService:
         except requests.exceptions.Timeout:
             logger.error("[EMAIL] Timeout ao conectar com Resend (bug report)")
             return {"sucesso": False, "mensagem": "Timeout ao enviar email", "email_id": None}
-        except Exception as e:
-            logger.error(f"[EMAIL] Erro bug report: {e}")
-            return {"sucesso": False, "mensagem": f"Erro ao enviar email: {str(e)}", "email_id": None}
+        except Exception:
+            logger.exception("[EMAIL] Erro bug report")
+            return {"sucesso": False, "mensagem": "Erro ao enviar email", "email_id": None}
 
     @staticmethod
     def send_reset_password_email(
@@ -159,15 +161,16 @@ class EmailService:
             
             if response.status_code in [200, 201]:
                 email_id = response.json().get('id')
-                logger.info(f"[EMAIL] Email enviado para {email} (id={email_id})")
+                logger.info(f"[EMAIL] Email enviado para {mask_email(email)} (id={email_id})")
+                # Não ecoa o e-mail: a mensagem pode chegar ao cliente.
                 return {
                     "sucesso": True,
-                    "mensagem": f"Código de reset enviado para {email}",
+                    "mensagem": "Código de reset enviado",
                     "email_id": email_id,
                 }
             else:
                 error_msg = response.json().get('message', 'Erro desconhecido')
-                logger.error(f"[EMAIL] Falha ao enviar email para {email}: {error_msg}")
+                logger.error(f"[EMAIL] Falha ao enviar email para {mask_email(email)}: {error_msg}")
                 return {
                     "sucesso": False,
                     "mensagem": f"Erro ao enviar email: {error_msg}",
@@ -177,9 +180,9 @@ class EmailService:
         except requests.exceptions.Timeout:
             logger.error("[EMAIL] Timeout ao conectar com Resend")
             return {"sucesso": False, "mensagem": "Timeout ao enviar email", "email_id": None}
-        except Exception as e:
-            logger.error(f"[EMAIL] Erro inesperado ao enviar email: {e}")
-            return {"sucesso": False, "mensagem": f"Erro ao enviar email: {str(e)}", "email_id": None}
+        except Exception:
+            logger.exception("[EMAIL] Erro inesperado ao enviar email")
+            return {"sucesso": False, "mensagem": "Erro ao enviar email", "email_id": None}
     
     @staticmethod
     def _get_reset_password_template(reset_code: str, nome_usuario: str) -> str:

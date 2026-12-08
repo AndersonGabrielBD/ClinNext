@@ -5,6 +5,9 @@ Rotas para verificações usando RPC Functions otimizadas
 from flask import Blueprint, request, jsonify
 from app.utils.jwt_utils import require_auth, get_current_user
 from app.repositories.base_repository import BaseRepository
+import logging
+
+logger = logging.getLogger(__name__)
 
 verificacao_bp = Blueprint('verificacao', __name__)
 
@@ -29,7 +32,8 @@ def verificar_cpf():
         return jsonify({'exists': exists}), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[VERIFICACAO] Erro inesperado em verificar_cpf')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @verificacao_bp.route('/agendamento-conflito', methods=['POST'])
@@ -61,7 +65,8 @@ def verificar_conflito_agendamento():
         return jsonify({'has_conflict': has_conflict}), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[VERIFICACAO] Erro inesperado em verificar_conflito_agendamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @verificacao_bp.route('/profissionais', methods=['GET'])
@@ -89,4 +94,5 @@ def get_profissionais():
         return jsonify(response.data or []), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[VERIFICACAO] Erro inesperado em get_profissionais')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

@@ -1,6 +1,5 @@
 # filepath: backend/app/routes/agendamento_routes.py
 import logging
-import traceback
 
 from flask import Blueprint, request, jsonify
 from app.utils.jwt_utils import require_auth, require_roles, get_current_user
@@ -291,8 +290,8 @@ def get_agendamentos():
         return jsonify(agendamentos), 200
 
     except Exception as e:
-        logger.error(f"[AGENDAMENTO] Erro ao listar: {traceback.format_exc()}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[AGENDAMENTO] Erro inesperado em get_agendamentos')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @agendamento_bp.route('/<agendamento_id>', methods=['GET'])
@@ -318,7 +317,8 @@ def get_agendamento(agendamento_id):
         return jsonify(agendamento), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[AGENDAMENTO] Erro inesperado em get_agendamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @agendamento_bp.route('', methods=['POST'])
@@ -399,7 +399,8 @@ def create_agendamento():
         elif 'foreign key' in error_str.lower():
             return jsonify({'error': 'Paciente ou profissional inválido'}), 400
         
-        return jsonify({'error': error_str}), 500
+        logger.exception('[AGENDAMENTO] Erro inesperado em create_agendamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @agendamento_bp.route('/<agendamento_id>', methods=['PUT'])
@@ -468,7 +469,8 @@ def update_agendamento(agendamento_id):
         elif 'foreign key' in error_str.lower():
             return jsonify({'error': 'Paciente ou profissional inválido'}), 400
         
-        return jsonify({'error': error_str}), 500
+        logger.exception('[AGENDAMENTO] Erro inesperado em update_agendamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @agendamento_bp.route('/<agendamento_id>', methods=['DELETE'])
@@ -486,7 +488,8 @@ def delete_agendamento(agendamento_id):
         return jsonify({'message': 'Agendamento cancelado'}), 200
         
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        logger.exception('[AGENDAMENTO] Erro inesperado em delete_agendamento')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @agendamento_bp.route('/cancelar-recorrencia', methods=['PUT'])
@@ -542,10 +545,9 @@ def cancelar_recorrencia():
 
         return jsonify({'message': f'{len(ids)} agendamento(s) cancelado(s)', 'cancelados': len(ids)}), 200
 
-    except Exception as e:
-        import logging
-        logging.getLogger(__name__).error(f'[RECORRENCIA] Erro ao cancelar: {e}')
-        return jsonify({'error': str(e)}), 500
+    except Exception:
+        logger.exception('[RECORRENCIA] Erro ao cancelar')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @agendamento_bp.route('/export-pdf', methods=['GET'])
@@ -664,7 +666,5 @@ def export_agenda_pdf():
         )
         
     except Exception as e:
-        logger.error(f"❌ [PDF] Erro ao exportar agenda: {str(e)}")
-        import traceback
-        logger.error(f"❌ [PDF] Traceback: {traceback.format_exc()}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ [PDF] Erro ao exportar agenda: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

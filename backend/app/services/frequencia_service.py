@@ -4,6 +4,7 @@ import logging
 from typing import List, Dict, Optional
 from datetime import date
 from database.supabase_client import get_supabase_client
+from app.utils.tenant_query import ids_belong_to_tenant, TenantResourceNotFound
 
 logger = logging.getLogger(__name__)
 
@@ -34,14 +35,29 @@ class FrequenciaService:
                             compareceu: bool, registrado_por: str,
                             agendamento_id: Optional[str] = None,
                             observacoes: Optional[str] = None) -> Dict:
-        """Registra a frequência de um atendimento"""
+        """
+        Registra a frequência de um atendimento.
+
+        Lança TenantResourceNotFound se paciente/profissional/agendamento não
+        forem da clínica (service_role ignora RLS — a checagem é nossa).
+        """
         try:
+            if not ids_belong_to_tenant(self.supabase, 'pacientes', paciente_id, clinica_id):
+                raise TenantResourceNotFound('Paciente não encontrado')
+            if not ids_belong_to_tenant(self.supabase, 'usuarios', profissional_id, clinica_id):
+                raise TenantResourceNotFound('Profissional não encontrado')
+            if agendamento_id and not ids_belong_to_tenant(
+                self.supabase, 'agendamentos', agendamento_id, clinica_id,
+            ):
+                raise TenantResourceNotFound('Agendamento não encontrado')
+
             # Verificar se já existe registro para este agendamento
             # Nota: maybe_single() causa 406 quando não há resultados (bug supabase-py)
             if agendamento_id:
                 existente = self.supabase.table('frequencia_atendimentos') \
                     .select('id') \
                     .eq('agendamento_id', agendamento_id) \
+                    .eq('clinica_id', clinica_id) \
                     .limit(1) \
                     .execute()
                 if existente and existente.data and len(existente.data) > 0:

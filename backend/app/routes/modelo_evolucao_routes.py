@@ -43,7 +43,8 @@ def list_modelos():
         return jsonify(rows), 200
     except Exception as e:
         logger.error("list_modelos: %s", e)
-        return jsonify({"error": str(e)}), 500
+        logger.exception('[MODELO_EVOLUCAO] Erro inesperado em list_modelos')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @modelo_evolucao_bp.route("", methods=["POST"])
@@ -74,7 +75,8 @@ def create_modelo():
         return jsonify(res.data[0]), 201
     except Exception as e:
         logger.error("create_modelo: %s", e)
-        return jsonify({"error": str(e)}), 500
+        logger.exception('[MODELO_EVOLUCAO] Erro inesperado em create_modelo')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @modelo_evolucao_bp.route("/<modelo_id>", methods=["PUT"])
@@ -115,7 +117,8 @@ def update_modelo(modelo_id):
         return jsonify(res.data[0]), 200
     except Exception as e:
         logger.error("update_modelo: %s", e)
-        return jsonify({"error": str(e)}), 500
+        logger.exception('[MODELO_EVOLUCAO] Erro inesperado em update_modelo')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @modelo_evolucao_bp.route("/<modelo_id>", methods=["DELETE"])
@@ -140,4 +143,5 @@ def delete_modelo(modelo_id):
         return jsonify({"ok": True}), 200
     except Exception as e:
         logger.error("delete_modelo: %s", e)
-        return jsonify({"error": str(e)}), 500
+        logger.exception('[MODELO_EVOLUCAO] Erro inesperado em delete_modelo')
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

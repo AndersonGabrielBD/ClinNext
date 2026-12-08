@@ -28,8 +28,8 @@ def listar_profissionais():
         profissionais = service.listar_profissionais(user['clinica_id'])
         return jsonify(profissionais), 200
     except Exception as e:
-        logger.error(f"listar_profissionais: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"listar_profissionais: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 # =============================================================================
@@ -49,8 +49,8 @@ def listar_tipos():
         tipos = service.listar_tipos(user['clinica_id'], ativo)
         return jsonify(tipos), 200
     except Exception as e:
-        logger.error(f"listar_tipos: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"listar_tipos: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @pacote_bp.route('/tipos-profissional/<tipo_id>', methods=['GET'])
@@ -65,8 +65,8 @@ def buscar_tipo(tipo_id):
     except ValueError as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"buscar_tipo: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"buscar_tipo: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @pacote_bp.route('/tipos-profissional', methods=['POST'])
@@ -87,8 +87,8 @@ def criar_tipo():
     except ValidationError as e:
         return jsonify({'error': 'Dados inválidos', 'details': e.errors()}), 400
     except Exception as e:
-        logger.error(f"criar_tipo: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"criar_tipo: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @pacote_bp.route('/tipos-profissional/<tipo_id>', methods=['PUT'])
@@ -107,8 +107,8 @@ def atualizar_tipo(tipo_id):
     except ValueError as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"atualizar_tipo: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"atualizar_tipo: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @pacote_bp.route('/tipos-profissional/<tipo_id>', methods=['DELETE'])
@@ -123,8 +123,8 @@ def excluir_tipo(tipo_id):
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     except Exception as e:
-        logger.error(f"excluir_tipo: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"excluir_tipo: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 # =============================================================================
@@ -144,8 +144,8 @@ def listar_pacotes():
         pacotes = service.listar_pacotes(user['clinica_id'], ativo)
         return jsonify(pacotes), 200
     except Exception as e:
-        logger.error(f"listar_pacotes: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"listar_pacotes: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @pacote_bp.route('/resumo-financeiro', methods=['GET'])
@@ -164,8 +164,8 @@ def resumo_financeiro_pacotes():
         )
         return jsonify(resumo), 200
     except Exception as e:
-        logger.error(f"resumo_financeiro_pacotes: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"resumo_financeiro_pacotes: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @pacote_bp.route('/<pacote_id>', methods=['GET'])
@@ -180,8 +180,8 @@ def buscar_pacote(pacote_id):
     except ValueError as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"buscar_pacote: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"buscar_pacote: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @pacote_bp.route('', methods=['POST'])
@@ -205,8 +205,8 @@ def criar_pacote():
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     except Exception as e:
-        logger.error(f"criar_pacote: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"criar_pacote: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @pacote_bp.route('/<pacote_id>', methods=['PUT'])
@@ -230,8 +230,8 @@ def atualizar_pacote(pacote_id):
     except ValueError as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"atualizar_pacote: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"atualizar_pacote: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @pacote_bp.route('/<pacote_id>', methods=['DELETE'])
@@ -246,8 +246,8 @@ def excluir_pacote(pacote_id):
     except ValueError as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"excluir_pacote: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"excluir_pacote: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @pacote_bp.route('/<pacote_id>/ativar', methods=['PUT'])
@@ -262,8 +262,8 @@ def ativar_pacote(pacote_id):
     except ValueError as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"ativar_pacote: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"ativar_pacote: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 # =============================================================================
@@ -294,8 +294,8 @@ def marcar_pago(pacote_id):
     except ValueError as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"marcar_pago: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"marcar_pago: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @pacote_bp.route('/<pacote_id>/marcar-pendente', methods=['PUT'])
@@ -310,8 +310,8 @@ def marcar_pendente(pacote_id):
     except ValueError as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"marcar_pendente: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"marcar_pendente: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 # =============================================================================
@@ -343,8 +343,8 @@ def pacote_ativo_por_profissional():
         )
         return jsonify(resultado), 200
     except Exception as e:
-        logger.error(f"pacote_ativo_por_profissional: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"pacote_ativo_por_profissional: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 # =============================================================================
@@ -361,5 +361,5 @@ def estatisticas():
         stats = service.obter_estatisticas(user['clinica_id'])
         return jsonify(stats), 200
     except Exception as e:
-        logger.error(f"estatisticas: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"estatisticas: {e}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500

@@ -5,7 +5,7 @@ from werkzeug.utils import secure_filename
 from app.utils.jwt_utils import require_auth, require_roles, get_current_user
 from app.services.relatorio_service import RelatorioService
 from app.utils.audit import log_access
-from app.utils.tenant_query import TenantResourceNotFound
+from app.utils.tenant_query import TenantResourceNotFound, ids_belong_to_tenant
 from io import BytesIO
 
 logger = logging.getLogger(__name__)
@@ -92,8 +92,8 @@ def listar_relatorios():
         return jsonify(relatorios), 200
         
     except Exception as e:
-        logger.error(f"❌ Erro ao listar relatórios: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao listar relatórios: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @relatorios_bp.route('/<relatorio_id>', methods=['GET'])
@@ -120,8 +120,8 @@ def buscar_relatorio(relatorio_id):
     except TenantResourceNotFound as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"❌ Erro ao buscar relatório: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao buscar relatório: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @relatorios_bp.route('', methods=['POST'])
@@ -189,8 +189,16 @@ def criar_relatorio():
         # de confiar no Content-Type enviado pelo cliente (que volta no download).
         tipo_arquivo = _MIMETYPE_POR_EXTENSAO[_extensao(filename)]
 
-        # Criar relatório
+        # Paciente e profissional precisam ser da clínica do usuário (o backend
+        # usa service_role, sem RLS). Checado antes do upload para não deixar
+        # arquivo órfão no Storage.
         service = RelatorioService()
+        if not ids_belong_to_tenant(service.supabase, 'pacientes', paciente_id, clinica_id):
+            return jsonify({'error': 'Paciente não encontrado'}), 404
+        if not ids_belong_to_tenant(service.supabase, 'usuarios', profissional_id, clinica_id):
+            return jsonify({'error': 'Profissional não encontrado'}), 404
+
+        # Criar relatório
         relatorio = service.criar_relatorio(
             clinica_id=clinica_id,
             paciente_id=paciente_id,
@@ -206,8 +214,8 @@ def criar_relatorio():
         return jsonify(relatorio), 201
         
     except Exception as e:
-        logger.error(f"❌ Erro ao criar relatório: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao criar relatório: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @relatorios_bp.route('/<relatorio_id>/download', methods=['GET'])
@@ -246,8 +254,8 @@ def download_relatorio(relatorio_id):
     except TenantResourceNotFound as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"❌ Erro ao fazer download: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao fazer download: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @relatorios_bp.route('/<relatorio_id>', methods=['PUT'])
@@ -278,8 +286,8 @@ def atualizar_relatorio(relatorio_id):
     except TenantResourceNotFound as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"❌ Erro ao atualizar relatório: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao atualizar relatório: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @relatorios_bp.route('/<relatorio_id>', methods=['DELETE'])
@@ -307,8 +315,8 @@ def excluir_relatorio(relatorio_id):
     except TenantResourceNotFound as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"❌ Erro ao excluir relatório: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao excluir relatório: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
 
 
 @relatorios_bp.route('/<relatorio_id>/restaurar', methods=['POST'])
@@ -327,5 +335,5 @@ def restaurar_relatorio(relatorio_id):
     except TenantResourceNotFound as e:
         return jsonify({'error': str(e)}), 404
     except Exception as e:
-        logger.error(f"❌ Erro ao restaurar relatório: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception(f"❌ Erro ao restaurar relatório: {str(e)}")
+        return jsonify({'error': 'Erro interno ao processar a solicitação'}), 500
