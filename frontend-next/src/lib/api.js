@@ -1,6 +1,6 @@
 // filepath: frontend-next/src/lib/api.js
-// API Base URL - Flask roda na porta 5000
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+import { getApiUrl } from './config';
+import { logger } from './logger';
 
 /** Extrai texto legível de erros JSON (Flask { error }, PostgREST { message, code }). */
 function apiErrorMessage(body) {
@@ -26,10 +26,63 @@ function apiErrorMessage(body) {
 // de uma vez) cada uma dispare sua própria limpeza de sessão + redirect ao receber 401.
 let loggingOut = false;
 
+function getToken() {
+  return typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+}
+
+/**
+ * Trata respostas não-OK de forma única para JSON, blob e upload:
+ * - 401 fora do login derruba a sessão (uma vez só) e redireciona;
+ * - corpo JSON ou texto vira Error com mensagem legível e `status`.
+ */
+async function handleErrorResponse(response, endpoint, tokenAtRequest, fallbackMessage) {
+  const isAuthEndpoint = endpoint.includes('/auth/login');
+  const isLoginPage = typeof window !== 'undefined' && window.location.pathname === '/login';
+
+  if (response.status === 401 && typeof window !== 'undefined' && !isAuthEndpoint && !isLoginPage && !loggingOut) {
+    const currentToken = localStorage.getItem('token');
+    if (currentToken === tokenAtRequest) {
+      loggingOut = true;
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+    }
+  }
+
+  let errorText = '';
+  try {
+    errorText = await response.text();
+  } catch {
+    /* corpo ilegível */
+  }
+  let body;
+  try {
+    body = JSON.parse(errorText);
+  } catch {
+    // Respostas não-JSON (HTML de proxy/gateway, texto puro): não expor HTML cru.
+    const looksLikeHtml = /^\s*</.test(errorText);
+    body = { error: !errorText || looksLikeHtml ? `${fallbackMessage} (HTTP ${response.status})` : errorText };
+  }
+  const err = new Error(apiErrorMessage(body));
+  err.status = response.status;
+  return err;
+}
+
 // Helper para fazer requisições
+// Falha de rede (servidor fora do ar, CORS, sem internet) chega como TypeError
+// "Failed to fetch": troca por uma mensagem legível, com status 0.
+function networkError(error) {
+  if (error instanceof TypeError && !error.status) {
+    const err = new Error('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+    err.status = 0;
+    err.cause = error;
+    return err;
+  }
+  return error;
+}
+
 async function request(endpoint, options = {}) {
-  const tokenAtRequest = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-  const token = tokenAtRequest;
+  const tokenAtRequest = getToken();
 
   const config = {
     ...options,
@@ -39,37 +92,15 @@ async function request(endpoint, options = {}) {
     },
   };
 
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (tokenAtRequest) {
+    config.headers.Authorization = `Bearer ${tokenAtRequest}`;
   }
 
   try {
-    const response = await fetch(`${API_URL}${endpoint}`, config);
+    const response = await fetch(`${getApiUrl()}${endpoint}`, config);
 
     if (!response.ok) {
-      const isAuthEndpoint = endpoint.includes('/auth/login') || endpoint.includes('/auth/signup');
-      const isLoginPage = typeof window !== 'undefined' && window.location.pathname === '/login';
-
-      if (response.status === 401 && typeof window !== 'undefined' && !isAuthEndpoint && !isLoginPage && !loggingOut) {
-        const currentToken = localStorage.getItem('token');
-        if (currentToken === tokenAtRequest) {
-          loggingOut = true;
-          localStorage.removeItem('token');
-          localStorage.removeItem('user');
-          window.location.href = '/login';
-        }
-      }
-
-      const errorText = await response.text();
-      let error;
-      try {
-        error = JSON.parse(errorText);
-      } catch {
-        error = { error: errorText || 'Erro desconhecido' };
-      }
-      const err = new Error(apiErrorMessage(error));
-      err.status = response.status;
-      throw err;
+      throw await handleErrorResponse(response, endpoint, tokenAtRequest, 'Erro na requisição');
     }
 
     const text = await response.text();
@@ -83,39 +114,71 @@ async function request(endpoint, options = {}) {
     }
 
   } catch (error) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.error('[API]', endpoint, error.message);
-    }
-    throw error;
+    logger.error('[API]', endpoint, error.message);
+    throw networkError(error);
   }
 }
 
-// Helper para download de arquivos (blob)
-async function downloadFile(endpoint, options = {}) {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+// Helper para download de arquivos (blob) — mesmo tratamento de erro de request()
+export async function downloadFile(endpoint, options = {}) {
+  const tokenAtRequest = getToken();
 
   const config = {
     ...options,
     headers: { ...options.headers },
   };
 
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (tokenAtRequest) {
+    config.headers.Authorization = `Bearer ${tokenAtRequest}`;
   }
 
   try {
-    const response = await fetch(`${API_URL}${endpoint}`, config);
+    const response = await fetch(`${getApiUrl()}${endpoint}`, config);
 
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(errorText || 'Erro ao baixar arquivo');
+      throw await handleErrorResponse(response, endpoint, tokenAtRequest, 'Erro ao baixar arquivo');
     }
 
     const blob = await response.blob();
     return { data: blob };
-
   } catch (error) {
-    throw error;
+    logger.error('[API download]', endpoint, error.message);
+    throw networkError(error);
+  }
+}
+
+// Upload multipart (FormData) — sem Content-Type para o browser definir o boundary
+export async function uploadForm(endpoint, formData, options = {}) {
+  const tokenAtRequest = getToken();
+
+  const config = {
+    method: 'POST',
+    ...options,
+    headers: { ...options.headers },
+    body: formData,
+  };
+
+  if (tokenAtRequest) {
+    config.headers.Authorization = `Bearer ${tokenAtRequest}`;
+  }
+
+  try {
+    const response = await fetch(`${getApiUrl()}${endpoint}`, config);
+
+    if (!response.ok) {
+      throw await handleErrorResponse(response, endpoint, tokenAtRequest, 'Erro ao fazer upload');
+    }
+
+    const text = await response.text();
+    if (!text || !text.trim()) return null;
+    try {
+      return JSON.parse(text);
+    } catch {
+      return text;
+    }
+  } catch (error) {
+    logger.error('[API upload]', endpoint, error.message);
+    throw networkError(error);
   }
 }
 
@@ -168,12 +231,6 @@ export const api = {
       body: JSON.stringify({ email, password }),
     });
   },
-  signup: (data) => {
-    return request('/auth/signup', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  },
 };
 
 // ============================================================================
@@ -184,13 +241,6 @@ export const login = (email, password) => {
   return request('/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
-  });
-};
-
-export const signup = (data) => {
-  return request('/auth/signup', {
-    method: 'POST',
-    body: JSON.stringify(data),
   });
 };
 
@@ -576,7 +626,6 @@ export const deleteModeloEvolucao = (id) =>
 // Export default para compatibilidade
 export default {
   login,
-  signup,
   getCurrentUser,
   getPacientes,
   getPacienteById,

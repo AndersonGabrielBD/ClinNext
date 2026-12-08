@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import * as api from '@/lib/api'
 import { useRouter } from 'next/navigation'
 import { getDefaultHomePath } from '@/utils/roles'
+import { logger } from '@/lib/logger'
 
 const AuthContext = createContext(undefined)
 
@@ -53,7 +54,7 @@ export function AuthProvider({ children }) {
             typeof window !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null
           if (currentToken !== tokenAtStart) return
 
-          console.error('Erro ao carregar usuário:', error)
+          logger.error('Erro ao carregar usuário:', error)
 
           // Só derruba a sessão em falha de autenticação confirmada (401).
           // Erros de rede/timeout/500 são transitórios — a sessão local
@@ -73,7 +74,7 @@ export function AuthProvider({ children }) {
       }
     } catch (error) {
       if (checkId !== sessionCheckIdRef.current) return
-      console.error('Erro ao verificar sessão:', error)
+      logger.error('Erro ao verificar sessão:', error)
       setIsAuthenticated(false)
       setUser(null)
     } finally {
@@ -106,53 +107,13 @@ export function AuthProvider({ children }) {
         throw new Error('Resposta inválida do servidor')
       }
     } catch (error) {
-      console.error('Erro no login:', error)
+      logger.error('Erro no login:', error)
       // Garantir que estados são resetados em caso de erro
       setIsAuthenticated(false)
       setUser(null)
       
       // Re-lançar o erro para ser tratado no componente
       throw error
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const signUp = async (email, password, nome, clinica_nome) => {
-    try {
-      setLoading(true)
-      
-      const response = await api.signup({
-        email,
-        password,
-        nome,
-        clinica_nome
-      })
-
-      // Quando o backend exige confirmação de e-mail, o cadastro é criado mas
-      // nenhum token é emitido — o usuário precisa confirmar e entrar pelo login.
-      if (response?.email_confirmation_required) {
-        return { emailConfirmationRequired: true, message: response.message }
-      }
-
-      if (response && response.token && response.user) {
-        // Armazenar token e usuário
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(TOKEN_KEY, response.token)
-          localStorage.setItem(USER_KEY, JSON.stringify(response.user))
-        }
-
-        setIsAuthenticated(true)
-        setUser(response.user)
-
-        router.replace(getDefaultHomePath(response.user.role?.toLowerCase()))
-        return { emailConfirmationRequired: false }
-      }
-
-      throw new Error('Resposta inesperada do servidor ao criar a conta.')
-    } catch (error) {
-      console.error('Erro no registro:', error)
-      throw new Error(error.message || 'Erro ao fazer registro')
     } finally {
       setLoading(false)
     }
@@ -174,7 +135,7 @@ export function AuthProvider({ children }) {
       // Forçar recarregamento completo para limpar qualquer estado em memória
       window.location.href = '/login'
     } catch (error) {
-      console.error('Erro ao fazer logout:', error)
+      logger.error('Erro ao fazer logout:', error)
       // Em caso de erro, ainda tentar redirecionar
       window.location.href = '/login'
     } finally {
@@ -186,7 +147,6 @@ export function AuthProvider({ children }) {
     user,
     loading,
     signIn,
-    signUp,
     signOut,
     isAuthenticated,
   }

@@ -1,7 +1,5 @@
 // filepath: frontend-next/src/services/relatorioService.js
-import { api } from '../lib/api';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+import { api, downloadFile, uploadForm } from '../lib/api';
 
 export const relatorioService = {
   /**
@@ -19,47 +17,20 @@ export const relatorioService = {
   },
   
   /**
-   * Upload de relatório com arquivo
+   * Upload de relatório com arquivo (FormData)
    */
   async upload(formData) {
-    const token = localStorage.getItem('token');
-    
-    const response = await fetch(`${API_URL}/relatorios`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`
-      },
-      body: formData // FormData não precisa de Content-Type
-    });
-    
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Erro ao fazer upload');
-    }
-    
-    return await response.json();
+    return await uploadForm('/relatorios', formData);
   },
-  
+
   /**
-   * Download do arquivo do relatório
+   * Download do arquivo do relatório (Blob)
    */
   async download(id) {
-    const token = localStorage.getItem('token');
-    
-    const response = await fetch(`${API_URL}/relatorios/${id}/download`, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
-    });
-    
-    if (!response.ok) {
-      throw new Error('Erro ao fazer download');
-    }
-    
-    return await response.blob();
+    const { data } = await downloadFile(`/relatorios/${id}/download`, { method: 'GET' });
+    return data;
   },
-  
+
   /**
    * Atualiza relatório existente (apenas título e observações)
    */
